@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using RimWorld;
-using SK;
 using Verse;
 using Verse.AI;
 using Verse.AI.Group;
@@ -48,6 +47,9 @@ namespace HSK.KebabTweaks
         const string GrowerClearZoneTypeName = "SeedsPlease.WorkGiver_GrowerClearZone";
         const string GrowerSowWithSeedsTypeName = "SeedsPlease.WorkGiver_GrowerSowWithSeeds";
         const int GrowerClearZoneMinPriority = 110;
+        const string LoggingWoodSkTypeName = "SK.RaidExtensionLoggingWoodPatches";
+        const string LoggingWoodGiverTypeName = "SR.ModRimWorld.RaidExtension.JobGiverTakeWoodExit";
+        const string LoggingWoodPackageId = "SR.ModRimworld.RaidExtension";
         const string RimThemesBackgroundPatchTypeName = "RimThemesLite.UI_BackgroundMain_Patch";
         const string ArchitectInfoBoxPatchTypeName = "SK.Patch_ArchitectCategoryTab_DoInfoBox";
         const string ArchitectInfoBoxCacheFieldName = "_cache";
@@ -115,6 +117,20 @@ namespace HSK.KebabTweaks
         static bool turretUndraftLeftover;
         static bool hugsLibLogPathProbed;
         static bool hugsLibLogPathLeftover;
+        static bool wikiRimRecipeCountProbed;
+        static bool wikiRimRecipeCountLeftover;
+        static bool terrainUnderBuildingsProbed;
+        static bool terrainUnderBuildingsLeftover;
+        static bool handlerFoodDropProbed;
+        static bool handlerFoodDropLeftover;
+        static bool roofDamageProbed;
+        static bool roofDamageLeftover;
+        static bool skyfallerOpenLandingProbed;
+        static bool skyfallerOpenLandingLeftover;
+        static bool loggingWoodLeaveProbed;
+        static bool loggingWoodLeaveLeftover;
+        static bool thickRoofRepairProbed;
+        static bool thickRoofRepairLeftover;
         static bool logged;
 
         /// <summary>
@@ -144,6 +160,13 @@ namespace HSK.KebabTweaks
             ProbeMainMenuBgFitIfNeeded();
             ProbeReadoutGuiIfNeeded();
             ProbeHugsLibLogPathIfNeeded();
+            ProbeWikiRimRecipeCountIfNeeded();
+            ProbeTerrainUnderBuildingsIfNeeded();
+            ProbeHandlerFoodDropIfNeeded();
+            ProbeRoofDamageAndFireIfNeeded();
+            ProbeSkyfallerOpenLandingIfNeeded();
+            ProbeLoggingWoodLeaveIfNeeded();
+            ProbeThickRoofRepairIfNeeded();
             ProbeDefBackedFixesIfNeeded();
             LogOnce();
         }
@@ -349,6 +372,48 @@ namespace HSK.KebabTweaks
             return hugsLibLogPathLeftover;
         }
 
+        public static bool IsWikiRimRecipeCountFixLeftover()
+        {
+            Ensure();
+            return wikiRimRecipeCountLeftover;
+        }
+
+        public static bool IsTerrainUnderBuildingsFixLeftover()
+        {
+            Ensure();
+            return terrainUnderBuildingsLeftover;
+        }
+
+        public static bool IsHandlerFoodDropFixLeftover()
+        {
+            Ensure();
+            return handlerFoodDropLeftover;
+        }
+
+        public static bool IsRoofDamageAndFireFixLeftover()
+        {
+            Ensure();
+            return roofDamageLeftover;
+        }
+
+        public static bool IsSkyfallerOpenLandingRoofFixLeftover()
+        {
+            Ensure();
+            return skyfallerOpenLandingLeftover;
+        }
+
+        public static bool IsLoggingWoodLeaveFixLeftover()
+        {
+            Ensure();
+            return loggingWoodLeaveLeftover;
+        }
+
+        public static bool IsThickRoofRepairFixLeftover()
+        {
+            Ensure();
+            return thickRoofRepairLeftover;
+        }
+
         /// <summary>
         /// Header suffix for Fermenter Fill: 0 leftover, 65 when CommitIngredients still aborts
         /// extra stacks after IngredientPortion RemainingCount or get_RemainingCount, null when
@@ -400,7 +465,14 @@ namespace HSK.KebabTweaks
                 IsSoldPawnExitGoodwillFixLeftover() ||
                 IsFactionBombardmentOneSideFixLeftover() ||
                 IsTurretUndraftLastShotFixLeftover() ||
-                IsHugsLibLogPathFixLeftover())
+                IsHugsLibLogPathFixLeftover() ||
+                IsWikiRimRecipeCountFixLeftover() ||
+                IsTerrainUnderBuildingsFixLeftover() ||
+                IsHandlerFoodDropFixLeftover() ||
+                IsRoofDamageAndFireFixLeftover() ||
+                IsSkyfallerOpenLandingRoofFixLeftover() ||
+                IsLoggingWoodLeaveFixLeftover() ||
+                IsThickRoofRepairFixLeftover())
             {
                 return true;
             }
@@ -416,8 +488,7 @@ namespace HSK.KebabTweaks
             }
 
             catCrazyTimeProbed = true;
-            // typeof(JobDriver_CrazyTime) is only in ProbeCatCrazyTimeClosed. Calling it when
-            // Core SK is absent JIT-fails the whole apply pass.
+            // A typeof token for JobDriver_CrazyTime JIT-fails the caller when that type is absent.
             if (AccessTools.TypeByName("SK.JobDriver_CrazyTime") == null)
             {
                 catCrazyTimeLeftover = false;
@@ -806,15 +877,15 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
-        /// Closed when Factional War is loaded and SK.FactionalWarPawnGroupPatches.FillEmptyGroup
-        /// takes pawnGroupMakerParms and calls PawnGroupMakerUtility.MaxPawnCost, and a method
-        /// on that type calls LordManager.RemoveLord. Alive when Factional War or that type is
-        /// absent, or the fill method does not have that parameter and call.
+        /// Closed when Factional War is loaded and either site is already in
+        /// SK.FactionalWarPawnGroupPatches. FillEmptyGroup takes pawnGroupMakerParms and calls
+        /// MaxPawnCost, or a method on that type calls LordManager.RemoveLord. One site turns
+        /// the whole fix off. Factional War absent, or that type absent, stays current.
         ///
-        /// Closed, если Factional War загружен и SK.FactionalWarPawnGroupPatches.FillEmptyGroup
-        /// принимает pawnGroupMakerParms и зовёт PawnGroupMakerUtility.MaxPawnCost, а метод этого
-        /// типа зовёт LordManager.RemoveLord. Alive, если Factional War или этого типа нет, либо
-        /// у fill нет этого параметра и вызова.
+        /// Closed, если Factional War загружен и хотя бы одно место уже есть в
+        /// SK.FactionalWarPawnGroupPatches. FillEmptyGroup принимает pawnGroupMakerParms и зовёт
+        /// MaxPawnCost, либо метод этого типа зовёт LordManager.RemoveLord. Одного места хватает,
+        /// чтобы выключить фикс целиком. Без Factional War или без этого типа фикс остаётся актуальным.
         /// </summary>
         static void ProbeFactionBombardmentOneSideIfNeeded()
         {
@@ -841,16 +912,9 @@ namespace HSK.KebabTweaks
             }
 
             MethodInfo fill = AccessTools.Method(sk, FactionBombardmentFillMethodName);
-            if (fill == null || !FillTakesPawnGroupMakerParms(fill))
-            {
-                return false;
-            }
-
-            if (!MethodCalls(fill, typeof(PawnGroupMakerUtility), "MaxPawnCost"))
-            {
-                return false;
-            }
-
+            bool fillFixes = fill != null
+                && FillTakesPawnGroupMakerParms(fill)
+                && MethodCalls(fill, typeof(PawnGroupMakerUtility), "MaxPawnCost");
             bool removesLord = false;
             ForEachDeclaredMethod(sk, method =>
             {
@@ -864,7 +928,7 @@ namespace HSK.KebabTweaks
                     removesLord = true;
                 }
             });
-            return removesLord;
+            return fillFixes || removesLord;
         }
 
         static bool FillTakesPawnGroupMakerParms(MethodInfo fill)
@@ -1039,7 +1103,7 @@ namespace HSK.KebabTweaks
         /// </summary>
         static bool ProbeCatCrazyTimeClosed()
         {
-            Type driver = typeof(JobDriver_CrazyTime);
+            Type driver = AccessTools.TypeByName("SK.JobDriver_CrazyTime");
             if (IteratorCallsRangeInclusive(driver))
             {
                 return false;
@@ -1510,6 +1574,636 @@ namespace HSK.KebabTweaks
             hugsLibLogPathLeftover = closed.Value;
         }
 
+        static void ProbeWikiRimRecipeCountIfNeeded()
+        {
+            if (wikiRimRecipeCountProbed)
+            {
+                return;
+            }
+
+            wikiRimRecipeCountProbed = true;
+            wikiRimRecipeCountLeftover = ProbeWikiRimRecipeCountClosed();
+        }
+
+        /// <summary>
+        /// Closed when WikiRim is loaded and the Core_SK postfix already writes a space before the count, or the More Info generator no longer glues the count to the name. WikiRim absent stays current.
+        ///
+        /// Closed, если WikiRim загружен и постфикс Core_SK уже пишет пробел перед числом, или генератор More Info больше не клеит число к названию. Без WikiRim фикс остаётся актуальным.
+        /// </summary>
+        static bool ProbeWikiRimRecipeCountClosed()
+        {
+            if (AccessTools.TypeByName("HelpTab.HelpBuilder") == null)
+            {
+                return false;
+            }
+
+            Type sk = AccessTools.TypeByName("SK.WikiRimRecipeProductCountPatch");
+            if (TypeTreeHasUserString(sk, " x"))
+            {
+                return true;
+            }
+
+            Type generator = AccessTools.TypeByName("MoreInfo.RecipeProductionQuantityGenerator");
+            if (generator == null)
+            {
+                return false;
+            }
+
+            bool sawBody = false;
+            bool glued = false;
+            ForEachDeclaredMethod(generator, method =>
+            {
+                if (method.GetMethodBody()?.GetILAsByteArray() == null)
+                {
+                    return;
+                }
+
+                sawBody = true;
+                if (BodyHasUserString(method, "x"))
+                {
+                    glued = true;
+                }
+            });
+            return sawBody && !glued;
+        }
+
+        static void ProbeTerrainUnderBuildingsIfNeeded()
+        {
+            if (terrainUnderBuildingsProbed)
+            {
+                return;
+            }
+
+            terrainUnderBuildingsProbed = true;
+            terrainUnderBuildingsLeftover = ProbeTerrainUnderBuildingsClosed();
+        }
+
+        /// <summary>
+        /// Closed when Fertile Fields is loaded and either PlaceProduct or AllowsPlacing
+        /// already calls ExistingBuildingsAcceptResult. One site turns the whole fix off.
+        /// Fertile Fields absent stays current.
+        ///
+        /// Closed, если Fertile Fields загружен и PlaceProduct или AllowsPlacing уже зовёт
+        /// ExistingBuildingsAcceptResult. Одного места хватает, чтобы выключить фикс целиком.
+        /// Без Fertile Fields фикс остаётся актуальным.
+        /// </summary>
+        static bool ProbeTerrainUnderBuildingsClosed()
+        {
+            Type terraform = AccessTools.TypeByName("FertileFields.Building_Terraform");
+            if (terraform == null)
+            {
+                return false;
+            }
+
+            bool placeGuards = MethodCallsName(
+                AccessTools.Method(terraform, "PlaceProduct"),
+                "ExistingBuildingsAcceptResult");
+            Type worker = AccessTools.TypeByName("FertileFields.PlaceWorker_Dynamic");
+            MethodInfo allowsPlacing = worker == null
+                ? null
+                : AccessTools.Method(worker, "AllowsPlacing");
+            bool previewGuards = MethodCallsName(allowsPlacing, "ExistingBuildingsAcceptResult");
+            return placeGuards || previewGuards;
+        }
+
+        static void ProbeHandlerFoodDropIfNeeded()
+        {
+            if (handlerFoodDropProbed)
+            {
+                return;
+            }
+
+            handlerFoodDropProbed = true;
+            handlerFoodDropLeftover = ProbeHandlerFoodDropClosed();
+        }
+
+        /// <summary>
+        /// Closed when Combat Extended is loaded and SK.Patch_InteractAnimalFoodHold stores the hold count and reads pickedUp. Combat Extended absent stays current.
+        ///
+        /// Closed, если Combat Extended загружен и SK.Patch_InteractAnimalFoodHold пишет число запаса и читает pickedUp. Без Combat Extended фикс остаётся актуальным.
+        /// </summary>
+        static bool ProbeHandlerFoodDropClosed()
+        {
+            if (!ModsConfig.IsActive("CETeam.CombatExtended"))
+            {
+                return false;
+            }
+
+            Type sk = AccessTools.TypeByName("SK.Patch_InteractAnimalFoodHold");
+            Type hold = AccessTools.TypeByName("CombatExtended.HoldRecord");
+            if (sk == null || hold == null)
+            {
+                return false;
+            }
+
+            FieldInfo count = AccessTools.Field(hold, "count");
+            FieldInfo pickedUp = AccessTools.Field(hold, "pickedUp");
+            if (count == null || pickedUp == null)
+            {
+                return false;
+            }
+
+            bool stores = false;
+            bool reads = false;
+            ForEachDeclaredMethod(sk, method =>
+            {
+                if (MethodStoresField(method, count))
+                {
+                    stores = true;
+                }
+
+                if (MethodLoadsField(method, pickedUp))
+                {
+                    reads = true;
+                }
+            });
+            return stores && reads;
+        }
+
+        static void ProbeRoofDamageAndFireIfNeeded()
+        {
+            if (roofDamageProbed)
+            {
+                return;
+            }
+
+            roofDamageProbed = true;
+            roofDamageLeftover = ProbeRoofDamageAndFireClosed();
+        }
+
+        /// <summary>
+        /// Closed when any one site already follows Enable damage or Enable roof fires.
+        /// TakeDamageInternal, SpawnRoofFire, or TickInterval calls get_enableDamage, or
+        /// TryIgniteRoofAt loads enableRoofFires. One site turns the whole fix off.
+        /// TickInterval already loads enableRoofFires when a fire spreads, so that load is
+        /// not a signal. Stratum absent stays current.
+        ///
+        /// Closed, если хотя бы одно место уже слушается Enable damage или Enable roof fires.
+        /// TakeDamageInternal, SpawnRoofFire или TickInterval зовёт get_enableDamage, или
+        /// TryIgniteRoofAt читает enableRoofFires. Одного места хватает, чтобы выключить фикс
+        /// целиком. TickInterval уже читает enableRoofFires при распространении, поэтому это
+        /// чтение сигналом не является. Без Stratum фикс остаётся актуальным.
+        /// </summary>
+        static bool ProbeRoofDamageAndFireClosed()
+        {
+            if (!ModsConfig.IsActive("SolarWeb.Stratum"))
+            {
+                return false;
+            }
+
+            Type grid = AccessTools.TypeByName("SolarWeb.Stratum.MapComponents.RoofIntegrityGrid");
+            Type fire = AccessTools.TypeByName("SolarWeb.Stratum.Things.RoofFire");
+            Type utility = AccessTools.TypeByName("SolarWeb.Stratum.Utilities.RoofFireUtility");
+            Type settings = AccessTools.TypeByName("SolarWeb.Stratum.StratumSettings");
+            if (grid == null || fire == null || utility == null || settings == null)
+            {
+                return false;
+            }
+
+            FieldInfo roofFires = AccessTools.Field(settings, "enableRoofFires");
+            bool takeGuards = MethodCalls(
+                DeclaredMethod(grid, "TakeDamageInternal"), typeof(DebugSettings), "get_enableDamage");
+            bool spawnGuards = MethodCalls(
+                DeclaredMethod(utility, "SpawnRoofFire"), typeof(DebugSettings), "get_enableDamage");
+            bool tickGuards = MethodCalls(
+                DeclaredMethod(fire, "TickInterval"), typeof(DebugSettings), "get_enableDamage");
+            bool igniteGuards = MethodLoadsField(
+                DeclaredMethod(utility, "TryIgniteRoofAt"), roofFires);
+            return takeGuards || spawnGuards || tickGuards || igniteGuards;
+        }
+
+        static void ProbeSkyfallerOpenLandingIfNeeded()
+        {
+            if (skyfallerOpenLandingProbed)
+            {
+                return;
+            }
+
+            skyfallerOpenLandingProbed = true;
+            skyfallerOpenLandingLeftover = ProbeSkyfallerOpenLandingClosed();
+        }
+
+        static void ProbeLoggingWoodLeaveIfNeeded()
+        {
+            if (loggingWoodLeaveProbed)
+            {
+                return;
+            }
+
+            loggingWoodLeaveProbed = true;
+            loggingWoodLeaveLeftover = ProbeLoggingWoodLeaveClosed();
+        }
+
+        static void ProbeThickRoofRepairIfNeeded()
+        {
+            if (thickRoofRepairProbed)
+            {
+                return;
+            }
+
+            thickRoofRepairProbed = true;
+            thickRoofRepairLeftover = ProbeThickRoofRepairClosed();
+        }
+
+        /// <summary>
+        /// Closed when any one site already treats a full roof cell as done. HasJobOnCell calls
+        /// GetHitPoints and GetMaxHitPoints, InitializeNaturalRoofsStuff calls HashSet.Remove,
+        /// or the ReconcileRepairSet predicate calls GetMaxHitPoints. One site turns the whole
+        /// fix off. Stratum absent, or a missing or reshaped member, stays current.
+        ///
+        /// Closed, если хотя бы одно место уже считает полную клетку крыши готовой. HasJobOnCell
+        /// зовёт GetHitPoints и GetMaxHitPoints, InitializeNaturalRoofsStuff зовёт HashSet.Remove,
+        /// или предикат ReconcileRepairSet зовёт GetMaxHitPoints. Одного места хватает, чтобы
+        /// выключить фикс целиком. Без Stratum или при отсутствующем или другом члене фикс
+        /// остаётся актуальным.
+        /// </summary>
+        static bool ProbeThickRoofRepairClosed()
+        {
+            if (!ModsConfig.IsActive("SolarWeb.Stratum"))
+            {
+                return false;
+            }
+
+            Type grid = AccessTools.TypeByName("SolarWeb.Stratum.MapComponents.RoofIntegrityGrid");
+            Type giver = AccessTools.TypeByName("SolarWeb.Stratum.AI.WorkGivers.RepairCustomRoof");
+            if (grid == null || giver == null)
+            {
+                return false;
+            }
+
+            MethodInfo hasJob = DeclaredMethod(giver, "HasJobOnCell");
+            MethodInfo initStuff = DeclaredMethod(grid, "InitializeNaturalRoofsStuff");
+            if (hasJob == null || hasJob.IsStatic || hasJob.ReturnType != typeof(bool) ||
+                initStuff == null || initStuff.IsStatic || initStuff.ReturnType != typeof(void))
+            {
+                return false;
+            }
+
+            ParameterInfo[] jobParameters = hasJob.GetParameters();
+            ParameterInfo[] initParameters = initStuff.GetParameters();
+            if (jobParameters.Length != 3 ||
+                jobParameters[0].ParameterType != typeof(Pawn) ||
+                jobParameters[1].ParameterType != typeof(IntVec3) ||
+                jobParameters[2].ParameterType != typeof(bool) ||
+                initParameters.Length != 1 ||
+                initParameters[0].ParameterType != typeof(bool))
+            {
+                return false;
+            }
+
+            bool jobRefusesFull = MethodCalls(hasJob, grid, "GetHitPoints") &&
+                MethodCalls(hasJob, grid, "GetMaxHitPoints");
+            bool initDropsFull = MethodCalls(initStuff, typeof(HashSet<int>), "Remove");
+            bool reconcileDropsFull = false;
+            ForEachDeclaredMethod(grid, method =>
+            {
+                if (method.Name != null &&
+                    method.Name.IndexOf("<ReconcileRepairSet>", StringComparison.Ordinal) >= 0 &&
+                    MethodCalls(method, grid, "GetMaxHitPoints"))
+                {
+                    reconcileDropsFull = true;
+                }
+            });
+            return jobRefusesFull || initDropsFull || reconcileDropsFull;
+        }
+
+        /// <summary>
+        /// Closed when Raid Extension is loaded and SK.RaidExtensionLoggingWoodPatches contains
+        /// the giver type name, Wooden, WoodLogs, and SrTakeWoodExit. Raid Extension absent stays current.
+        ///
+        /// Closed, если Raid Extension загружен и SK.RaidExtensionLoggingWoodPatches содержит
+        /// имя giver, Wooden, WoodLogs и SrTakeWoodExit. Без Raid Extension фикс остаётся актуальным.
+        /// </summary>
+        static bool ProbeLoggingWoodLeaveClosed()
+        {
+            if (!ModsConfig.IsActive(LoggingWoodPackageId))
+            {
+                return false;
+            }
+
+            Type patch = AccessTools.TypeByName(LoggingWoodSkTypeName);
+            if (patch == null)
+            {
+                return false;
+            }
+
+            return TypeDeclaresUserString(patch, LoggingWoodGiverTypeName)
+                && TypeDeclaresUserString(patch, "Wooden")
+                && TypeDeclaresUserString(patch, "WoodLogs")
+                && TypeDeclaresUserString(patch, "SrTakeWoodExit");
+        }
+
+        /// <summary>
+        /// Closed when HitRoof_Prefix calls Roofed after OccupiedRect and can return true before ExpandedBy. Stratum absent stays current.
+        ///
+        /// Closed, если HitRoof_Prefix после OccupiedRect зовёт Roofed и может вернуть true до ExpandedBy. Без Stratum фикс остаётся актуальным.
+        /// </summary>
+        static bool ProbeSkyfallerOpenLandingClosed()
+        {
+            if (!ModsConfig.IsActive("SolarWeb.Stratum"))
+            {
+                return false;
+            }
+
+            Type patchType = AccessTools.TypeByName("SolarWeb.Stratum.Patches.Skyfaller_Patch");
+            MethodInfo prefix = patchType == null ? null : AccessTools.Method(patchType, "HitRoof_Prefix");
+            if (prefix == null || !prefix.IsStatic || prefix.ReturnType != typeof(bool))
+            {
+                return false;
+            }
+
+            ParameterInfo[] parameters = prefix.GetParameters();
+            if (parameters.Length != 1 || parameters[0].ParameterType != typeof(Skyfaller))
+            {
+                return false;
+            }
+
+            return PrefixReturnsTrueBeforeExpanded(prefix);
+        }
+
+        /// <summary>
+        /// True when the prefix stores OccupiedRect, then calls Roofed, then can return true before ExpandedBy.
+        ///
+        /// True, если префикс записывает OccupiedRect, затем зовёт Roofed и может вернуть true до ExpandedBy.
+        /// </summary>
+        static bool PrefixReturnsTrueBeforeExpanded(MethodInfo method)
+        {
+            byte[] il = method.GetMethodBody()?.GetILAsByteArray();
+            if (il == null)
+            {
+                return false;
+            }
+
+            Module module = method.Module;
+            int occupiedAt = -1;
+            int roofedAt = -1;
+            int expandedAt = -1;
+            int offset = 0;
+            while (offset < il.Length)
+            {
+                int start = offset;
+                int length;
+                if (!TryInstructionLength(il, start, out length))
+                {
+                    return false;
+                }
+
+                byte op = il[start];
+                if ((op == 0x28 || op == 0x6F) && start + 5 <= il.Length)
+                {
+                    int token = BitConverter.ToInt32(il, start + 1);
+                    MethodBase resolved = null;
+                    try
+                    {
+                        resolved = module.ResolveMethod(token);
+                    }
+                    catch (Exception)
+                    {
+                    }
+
+                    string declaring = resolved == null ? null : resolved.DeclaringType?.Name;
+                    if (resolved != null)
+                    {
+                        if (occupiedAt < 0 && resolved.Name == "OccupiedRect")
+                        {
+                            occupiedAt = start;
+                        }
+
+                        if (roofedAt < 0 && resolved.Name == "Roofed" &&
+                            (declaring == "GridsUtility" || declaring == "RoofGrid"))
+                        {
+                            roofedAt = start;
+                        }
+
+                        if (expandedAt < 0 && resolved.Name == "ExpandedBy" && declaring == "CellRect")
+                        {
+                            expandedAt = start;
+                        }
+                    }
+                }
+
+                offset = start + length;
+            }
+
+            if (occupiedAt < 0 || roofedAt < 0 || expandedAt < 0 ||
+                !(occupiedAt < roofedAt && roofedAt < expandedAt))
+            {
+                return false;
+            }
+
+            int previous = -1;
+            offset = roofedAt;
+            while (offset < expandedAt)
+            {
+                int start = offset;
+                int length;
+                if (!TryInstructionLength(il, start, out length))
+                {
+                    return false;
+                }
+
+                byte op = il[start];
+                if (op == 0x2A && previous >= 0 && il[previous] == 0x17)
+                {
+                    return true;
+                }
+
+                int target;
+                if (TryBranchTarget(il, start, length, out target) &&
+                    target >= 0 && target < il.Length &&
+                    (target < roofedAt || target >= expandedAt) &&
+                    IsReturnTrueAt(il, target))
+                {
+                    return true;
+                }
+
+                if (op != 0x00)
+                {
+                    previous = start;
+                }
+
+                offset = start + length;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// True when this offset is ldc.i4.1 followed by ret before another call.
+        ///
+        /// True, если с этого смещения идёт ldc.i4.1 и затем ret до следующего вызова.
+        /// </summary>
+        static bool IsReturnTrueAt(byte[] il, int offset)
+        {
+            int i = offset;
+            while (i < il.Length && il[i] == 0x00)
+            {
+                i++;
+            }
+
+            if (i >= il.Length || il[i] != 0x17)
+            {
+                return false;
+            }
+
+            int next = i + 1;
+            for (int guard = 0; guard < 8 && next < il.Length; guard++)
+            {
+                if (il[next] == 0x00)
+                {
+                    next++;
+                    continue;
+                }
+
+                if (il[next] == 0x2A)
+                {
+                    return true;
+                }
+
+                int length;
+                if (!TryInstructionLength(il, next, out length))
+                {
+                    return false;
+                }
+
+                byte op = il[next];
+                if (op == 0x28 || op == 0x6F || op == 0x73)
+                {
+                    return false;
+                }
+
+                next += length;
+            }
+
+            return false;
+        }
+
+        static bool TryBranchTarget(byte[] il, int start, int length, out int target)
+        {
+            target = 0;
+            byte op = il[start];
+            if (op >= 0x2B && op <= 0x37)
+            {
+                target = start + length + (sbyte)il[start + 1];
+                return true;
+            }
+
+            if (op >= 0x38 && op <= 0x44)
+            {
+                target = start + length + BitConverter.ToInt32(il, start + 1);
+                return true;
+            }
+
+            return false;
+        }
+
+        static bool TryInstructionLength(byte[] il, int offset, out int length)
+        {
+            length = 0;
+            if (il == null || offset < 0 || offset >= il.Length)
+            {
+                return false;
+            }
+
+            byte op = il[offset];
+            if (op == 0xFE)
+            {
+                if (offset + 1 >= il.Length)
+                {
+                    return false;
+                }
+
+                byte op2 = il[offset + 1];
+                if (op2 == 0x06 || op2 == 0x07 || op2 == 0x15 || op2 == 0x16 || op2 == 0x1C)
+                {
+                    length = 6;
+                }
+                else if (op2 >= 0x09 && op2 <= 0x0E)
+                {
+                    length = 4;
+                }
+                else if (op2 == 0x12)
+                {
+                    length = 3;
+                }
+                else if (op2 <= 0x05 || op2 == 0x0F || op2 == 0x11 || op2 == 0x13 || op2 == 0x14 ||
+                    op2 == 0x17 || op2 == 0x18 || op2 == 0x19 || op2 == 0x1A || op2 == 0x1D)
+                {
+                    length = 2;
+                }
+                else
+                {
+                    return false;
+                }
+
+                return offset + length <= il.Length;
+            }
+
+            if (op == 0x45)
+            {
+                if (offset + 5 > il.Length)
+                {
+                    return false;
+                }
+
+                int count = BitConverter.ToInt32(il, offset + 1);
+                if (count < 0 || count > 10000)
+                {
+                    return false;
+                }
+
+                length = 5 + (4 * count);
+                return offset + length <= il.Length;
+            }
+
+            if (op == 0x20 || op == 0x22 || op == 0x28 || op == 0x29 || op == 0x6F ||
+                op == 0x70 || op == 0x71 || op == 0x72 || op == 0x73 || op == 0x74 || op == 0x75 ||
+                op == 0x79 || op == 0x7B || op == 0x7C || op == 0x7D || op == 0x7E || op == 0x7F ||
+                op == 0x80 || op == 0x81 || op == 0x8C || op == 0x8D || op == 0x8F ||
+                op == 0xA3 || op == 0xA4 || op == 0xA5 || op == 0xC2 || op == 0xC6 || op == 0xD0 ||
+                op == 0xDD ||
+                (op >= 0x38 && op <= 0x44))
+            {
+                length = 5;
+            }
+            else if (op == 0x21 || op == 0x23)
+            {
+                length = 9;
+            }
+            else if (op == 0x0E || op == 0x0F || op == 0x10 || op == 0x11 || op == 0x12 || op == 0x13 ||
+                op == 0x1F || op == 0xDE || (op >= 0x2B && op <= 0x37))
+            {
+                length = 2;
+            }
+            else
+            {
+                length = 1;
+            }
+
+            return offset + length <= il.Length;
+        }
+
+        static MethodInfo DeclaredMethod(Type type, string name)
+        {
+            MethodInfo found = null;
+            foreach (MethodInfo method in AccessTools.GetDeclaredMethods(type))
+            {
+                if (method.Name != name)
+                {
+                    continue;
+                }
+
+                if (found != null)
+                {
+                    return null;
+                }
+
+                found = method;
+            }
+
+            return found;
+        }
+
         static void LogOnce()
         {
             if (logged)
@@ -1523,7 +2217,10 @@ namespace HSK.KebabTweaks
                 !ufFillProbed || !defsProbed || !anomalyEspProbed || !mainMenuBgFitProbed ||
                 !readoutGuiProbed || !hugsLibLogPathProbed || !architectInfoBoxProbed || !rimatomicsHelProbed ||
                 !diseaseComplicationProbed || !traitGainProbed ||
-                !soldPawnExitProbed || !growerCutTreesProbed || !turretUndraftProbed)
+                !soldPawnExitProbed || !growerCutTreesProbed || !turretUndraftProbed ||
+                !wikiRimRecipeCountProbed || !terrainUnderBuildingsProbed || !handlerFoodDropProbed ||
+                !roofDamageProbed || !skyfallerOpenLandingProbed || !loggingWoodLeaveProbed ||
+                !thickRoofRepairProbed)
             {
                 return;
             }
@@ -1554,7 +2251,14 @@ namespace HSK.KebabTweaks
                 " SoldPawnExit=" + soldPawnExitLeftover +
                 " ArchitectSearch=" + architectSearchResearchLeftover +
                 " GrowerCutTrees=" + growerCutTreesLeftover +
-                " TurretUndraftLastShot=" + turretUndraftLeftover + ".");
+                " TurretUndraftLastShot=" + turretUndraftLeftover +
+                " WikiRimRecipe=" + wikiRimRecipeCountLeftover +
+                " TerrainUnderBuildings=" + terrainUnderBuildingsLeftover +
+                " HandlerFood=" + handlerFoodDropLeftover +
+                " RoofDamage=" + roofDamageLeftover +
+                " OpenLanding=" + skyfallerOpenLandingLeftover +
+                " LoggingWood=" + loggingWoodLeaveLeftover +
+                " ThickRoof=" + thickRoofRepairLeftover + ".");
         }
 
         static bool MethodCallsName(MethodInfo method, string methodName)
@@ -1653,6 +2357,66 @@ namespace HSK.KebabTweaks
                     }
                 }
                 catch
+                {
+                }
+            }
+
+            return false;
+        }
+
+        static bool TypeTreeHasUserString(Type type, string value)
+        {
+            if (type == null || value == null)
+            {
+                return false;
+            }
+
+            bool found = false;
+            ForEachDeclaredMethod(type, method =>
+            {
+                if (!found && BodyHasUserString(method, value))
+                {
+                    found = true;
+                }
+            });
+            return found;
+        }
+
+        static bool TypeDeclaresUserString(Type type, string value)
+        {
+            if (TypeTreeHasUserString(type, value))
+            {
+                return true;
+            }
+
+            return type != null && BodyHasUserString(type.TypeInitializer, value);
+        }
+
+        static bool BodyHasUserString(MethodBase method, string value)
+        {
+            byte[] il = method?.GetMethodBody()?.GetILAsByteArray();
+            if (il == null || value == null)
+            {
+                return false;
+            }
+
+            Module module = method.Module;
+            for (int i = 0; i < il.Length - 4; i++)
+            {
+                if (il[i] != 0x72)
+                {
+                    continue;
+                }
+
+                int token = BitConverter.ToInt32(il, i + 1);
+                try
+                {
+                    if (module.ResolveString(token) == value)
+                    {
+                        return true;
+                    }
+                }
+                catch (Exception)
                 {
                 }
             }

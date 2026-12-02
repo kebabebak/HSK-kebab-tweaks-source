@@ -16,6 +16,8 @@ namespace HSK.KebabTweaks
         public const string LowTps = "LowTpsPawnDumpFeatures";
         public const string DrillLimit = "DrillLimitFeatures";
         public const string IdleWorkSearch = "IdleWorkSearchCooldownFeatures";
+        public const string AllowedAreaLock = "AllowedAreaLockFeatures";
+        public const string AllowedAreaLockAchtung = "AllowedAreaLockAchtung";
         public const string Grower = "GrowerCutTreesFeatures";
         public const string StartingCorpses = "StartingCorpsesNoHaulFeatures";
         public const string ApparelPolicy = "ApparelPolicyLoadFixFeatures";
@@ -68,6 +70,14 @@ namespace HSK.KebabTweaks
         public const string FactionBombardment = "FactionBombardmentOneSideFixFeatures";
         public const string TurretUndraftLastShot = "TurretUndraftLastShotFixFeatures";
         public const string HugsLibLogPath = "HugsLibLogPathFixFeatures";
+        public const string WikiRimRecipeCount = "WikiRimRecipeCountFixFeatures";
+        public const string TerrainUnderBuildings = "TerrainUnderBuildingsFixFeatures";
+        public const string HandlerFoodDrop = "HandlerFoodDropFixFeatures";
+        public const string RoofDamageAndFire = "RoofDamageAndFireFixFeatures";
+        public const string CraftableArmorsResearch = "CraftableArmorsResearchFixFeatures";
+        public const string SkyfallerOpenLanding = "SkyfallerOpenLandingRoofFixFeatures";
+        public const string LoggingWoodLeave = "LoggingWoodLeaveFixFeatures";
+        public const string ThickRoofRepair = "ThickRoofRepairFixFeatures";
         public const string ArchitectSearch = "ArchitectSearchResearchPatchFeatures";
         public const string ArchitectInfoBox = "ArchitectInfoBoxFpsFixFeatures";
         public const string SoldPawn = "SoldPawnExitGoodwillFixFeatures";

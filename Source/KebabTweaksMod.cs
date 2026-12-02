@@ -86,6 +86,18 @@ namespace HSK.KebabTweaks
                     KebabTweaksSettings.EnableCeExtendedLoadoutMedicineLabelFix;
             }
 
+            if (KebabTweaksSettings.EnableCraftableArmorsResearchFix)
+            {
+                try
+                {
+                    CraftableArmorsResearchFixFeatures.ApplyEarly(harmony);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("[HSK kebab tweaks] Failed to apply craftable armors research fix early: " + ex);
+                }
+            }
+
             try
             {
                 ParanoidPerfectionistFeatures.Apply(harmony);
@@ -190,6 +202,10 @@ namespace HSK.KebabTweaks
                     KebabTweaksSettings.EnableIdleWorkSearchCooldown, null,
                     "IdleWorkSearchCooldownFeatures",
                     () => IdleWorkSearchCooldownFeatures.Apply(harmony));
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedAllowedAreaLock,
+                    KebabTweaksSettings.EnableAllowedAreaLock, null,
+                    "AllowedAreaLockFeatures",
+                    () => AllowedAreaLockFeatures.Apply(harmony));
                 ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedParanoidPerfectionist,
                     KebabTweaksSettings.EnableParanoidPerfectionist, null,
                     "ParanoidPerfectionistFeatures",
@@ -376,6 +392,46 @@ namespace HSK.KebabTweaks
                     null,
                     FeatureAvailability.HugsLibLogPath,
                     () => HugsLibLogPathFixFeatures.Apply(harmony));
+                WikiRimRecipeCountFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedWikiRimRecipeCountFix,
+                    KebabTweaksSettings.IsWikiRimRecipeCountFixEnabled(), null,
+                    FeatureAvailability.WikiRimRecipeCount,
+                    () => WikiRimRecipeCountFixFeatures.Apply(harmony));
+                TerrainUnderBuildingsFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedTerrainUnderBuildingsFix,
+                    KebabTweaksSettings.IsTerrainUnderBuildingsFixEnabled(), null,
+                    FeatureAvailability.TerrainUnderBuildings,
+                    () => TerrainUnderBuildingsFixFeatures.Apply(harmony));
+                HandlerFoodDropFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedHandlerFoodDropFix,
+                    KebabTweaksSettings.IsHandlerFoodDropFixEnabled(), null,
+                    FeatureAvailability.HandlerFoodDrop,
+                    () => HandlerFoodDropFixFeatures.Apply(harmony));
+                RoofDamageAndFireFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedRoofDamageAndFireFix,
+                    KebabTweaksSettings.IsRoofDamageAndFireFixEnabled(), null,
+                    FeatureAvailability.RoofDamageAndFire,
+                    () => RoofDamageAndFireFixFeatures.Apply(harmony));
+                CraftableArmorsResearchFixFeatures.NoteIfMissing();
+                ApplyRestartUnlessSuperseded(ref KebabTweaksSettings.AppliedCraftableArmorsResearchFix,
+                    KebabTweaksSettings.EnableCraftableArmorsResearchFix, null,
+                    FeatureAvailability.CraftableArmorsResearch,
+                    () => CraftableArmorsResearchFixFeatures.Apply(harmony));
+                SkyfallerOpenLandingRoofFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedSkyfallerOpenLandingRoofFix,
+                    KebabTweaksSettings.IsSkyfallerOpenLandingRoofFixEnabled(), null,
+                    FeatureAvailability.SkyfallerOpenLanding,
+                    () => SkyfallerOpenLandingRoofFixFeatures.Apply(harmony));
+                LoggingWoodLeaveFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedLoggingWoodLeaveFix,
+                    KebabTweaksSettings.IsLoggingWoodLeaveFixEnabled(), null,
+                    FeatureAvailability.LoggingWoodLeave,
+                    () => LoggingWoodLeaveFixFeatures.Apply(harmony));
+                ThickRoofRepairFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedThickRoofRepairFix,
+                    KebabTweaksSettings.IsThickRoofRepairFixEnabled(), null,
+                    FeatureAvailability.ThickRoofRepair,
+                    () => ThickRoofRepairFixFeatures.Apply(harmony));
                 ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedArchitectSearchResearchPatch,
                     KebabTweaksSettings.IsArchitectSearchResearchPatchEnabled(), null,
                     "ArchitectSearchResearchPatchFeatures",

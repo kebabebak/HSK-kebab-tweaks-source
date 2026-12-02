@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
-using RimWorld;
-using SK;
 using Verse;
 using Verse.AI;
 
@@ -19,7 +17,9 @@ namespace HSK.KebabTweaks
     /// Fix: Postfix MakeNewToils - on resume (num &gt; 0) replace __result before enumeration so
     /// saved num is kept; fresh jobs (num &lt;= 0) leave the vanilla iterator to roll num.
     /// Postfix SetupToils clamps curToilIndex for already-corrupted saves. On 1.6 the feature
-    /// sits under Obsolete (default off).
+    /// sits under Obsolete (default off). The postfix takes JobDriver and reads num and
+    /// CrazyTime by name. Naming JobDriver_CrazyTime on that method makes Core SK GetMethods
+    /// throw while clearing the world after the type is removed.
     ///
     /// Проблема: На 1.5 JobDriver_CrazyTime.MakeNewToils всегда бросает num = Rand.RangeInclusive(3, 8)
     /// даже после того, как ExposeData восстановил num из сейва. При load SetupToils пересобирает
@@ -30,13 +30,22 @@ namespace HSK.KebabTweaks
     /// Исправление: Postfix MakeNewToils - при resume (num &gt; 0) подменить __result до
     /// перечисления, сохранив num из сейва; новые job (num &lt;= 0) оставляют vanilla iterator.
     /// Postfix SetupToils ограничивает curToilIndex для уже битых сейвов. На 1.6 фича в
-    /// «Устаревших» (по умолчанию выкл.).
+    /// «Устаревших» (по умолчанию выкл.). Постфикс принимает JobDriver и читает num и
+    /// CrazyTime по имени. Имя JobDriver_CrazyTime в этом методе заставляет Core SK GetMethods
+    /// бросать исключение при очистке мира, когда типа уже нет.
     /// </summary>
     public static class CatCrazyTimeFeatures
     {
+        const string DriverTypeName = "SK.JobDriver_CrazyTime";
+
+        internal static Type DriverType;
+        internal static FieldInfo NumField;
+        internal static MethodInfo CrazyTimeMethod;
+
         public static void Apply(Harmony harmony)
         {
-            if (AccessTools.TypeByName("SK.JobDriver_CrazyTime") == null)
+            Type type = AccessTools.TypeByName(DriverTypeName);
+            if (type == null)
             {
                 FeatureAvailability.SkipMissingMods(
                     FeatureAvailability.CatCrazyTime,
@@ -45,7 +54,30 @@ namespace HSK.KebabTweaks
                 return;
             }
 
+            DriverType = type;
+            NumField = AccessTools.Field(type, "num");
+            CrazyTimeMethod = AccessTools.Method(type, "CrazyTime");
+            if (NumField == null || CrazyTimeMethod == null)
+            {
+                FeatureAvailability.SkipHandled(
+                    FeatureAvailability.CatCrazyTime,
+                    "Cat Crazy Time Fix",
+                    "SK.JobDriver_CrazyTime is missing num or CrazyTime.");
+                return;
+            }
+
             ApplyWhenCoreSkPresent(harmony);
+        }
+
+        internal static bool IsCrazyTimeDriver(JobDriver driver)
+        {
+            return DriverType != null && DriverType.IsInstanceOfType(driver);
+        }
+
+        internal static int ReadNum(JobDriver driver)
+        {
+            object value = NumField?.GetValue(driver);
+            return value is int num ? num : 0;
         }
 
         /// <summary>
@@ -57,7 +89,7 @@ namespace HSK.KebabTweaks
         {
             try
             {
-                MethodBase makeNewToils = AccessTools.Method(typeof(JobDriver_CrazyTime), "MakeNewToils");
+                MethodBase makeNewToils = AccessTools.Method(DriverType, "MakeNewToils");
                 if (makeNewToils == null)
                 {
                     FeatureAvailability.SkipHandled(
@@ -98,14 +130,20 @@ namespace HSK.KebabTweaks
     [HarmonyPriority(Priority.Last)]
     internal static class JobDriver_CrazyTime_MakeNewToils_Patch
     {
-        public static void Postfix(JobDriver_CrazyTime __instance, ref IEnumerable<Toil> __result)
+        public static void Postfix(JobDriver __instance, ref IEnumerable<Toil> __result)
         {
             if (!KebabTweaksSettings.IsCatCrazyTimeEnabled())
             {
                 return;
             }
 
-            if (__instance.num <= 0)
+            if (!CatCrazyTimeFeatures.IsCrazyTimeDriver(__instance))
+            {
+                return;
+            }
+
+            int num = CatCrazyTimeFeatures.ReadNum(__instance);
+            if (num <= 0)
             {
                 CatCrazyTimePatchLog.Message(
                     $"[CatCrazyTimePatch] {__instance.pawn?.LabelShort}: new CrazyTime job, using vanilla num roll.");
@@ -113,16 +151,15 @@ namespace HSK.KebabTweaks
             }
 
             CatCrazyTimePatchLog.Message(
-                $"[CatCrazyTimePatch] {__instance.pawn?.LabelShort}: resume CrazyTime, keeping num={__instance.num}.");
-            __result = EnumerateToils(__instance);
+                $"[CatCrazyTimePatch] {__instance.pawn?.LabelShort}: resume CrazyTime, keeping num={num}.");
+            __result = EnumerateToils(__instance, num);
         }
 
-        private static IEnumerable<Toil> EnumerateToils(JobDriver_CrazyTime driver)
+        private static IEnumerable<Toil> EnumerateToils(JobDriver driver, int count)
         {
-            int count = driver.num;
             for (int i = 0; i < count; i++)
             {
-                yield return driver.CrazyTime();
+                yield return CatCrazyTimeFeatures.CrazyTimeMethod.Invoke(driver, null) as Toil;
             }
         }
     }
@@ -142,7 +179,7 @@ namespace HSK.KebabTweaks
                 return;
             }
 
-            if (!(__instance is JobDriver_CrazyTime crazy))
+            if (!CatCrazyTimeFeatures.IsCrazyTimeDriver(__instance))
             {
                 return;
             }
@@ -167,8 +204,8 @@ namespace HSK.KebabTweaks
             int clamped = toils.Count - 1;
             CurToilIndexField.SetValue(__instance, clamped);
             CatCrazyTimePatchLog.Message(
-                $"[CatCrazyTimePatch] {crazy.pawn?.LabelShort}: clamped curToilIndex {index} → {clamped} " +
-                $"(num={crazy.num}, toils={toils.Count}).");
+                $"[CatCrazyTimePatch] {__instance.pawn?.LabelShort}: clamped curToilIndex {index} -> {clamped} " +
+                $"(num={CatCrazyTimeFeatures.ReadNum(__instance)}, toils={toils.Count}).");
         }
     }
 

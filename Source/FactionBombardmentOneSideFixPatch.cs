@@ -34,9 +34,9 @@ namespace HSK.KebabTweaks
     /// the lord ticks, so SrClearBattlefiled does not fire. A player pawn in one of these
     /// lords skips the removal. The player caravan is a different lord. The one-faction
     /// defense site is not patched. Soft skip when Factional War is absent. Leftover when
-    /// Factional War is loaded and SK.FactionalWarPawnGroupPatches.FillEmptyGroup takes
-    /// pawnGroupMakerParms and calls PawnGroupMakerUtility.MaxPawnCost, and a method on that
-    /// type calls LordManager.RemoveLord. Factional War absent stays current.
+    /// FillEmptyGroup already takes pawnGroupMakerParms and calls MaxPawnCost, or a method on
+    /// that type calls LordManager.RemoveLord. One site turns the whole fix off. Factional War
+    /// absent stays current.
     ///
     /// Проблема: точки обстрела и схватки Factional War создают боевую группу и всё равно
     /// дают ей лорда, когда группа пустая. TryGetRandomPawnGroupMaker оставляет группу, чей
@@ -60,9 +60,9 @@ namespace HSK.KebabTweaks
     /// деспавнятся и уходят в мир до тика лорда, поэтому SrClearBattlefiled не срабатывает.
     /// Пешка игрока в одном из этих лордов отменяет снятие. Караван игрока - другой лорд.
     /// Точка обороны одной фракции не патчится. Soft skip, если Factional War нет. Leftover,
-    /// если Factional War загружен и SK.FactionalWarPawnGroupPatches.FillEmptyGroup принимает
-    /// pawnGroupMakerParms и зовёт PawnGroupMakerUtility.MaxPawnCost, а метод этого типа зовёт
-    /// LordManager.RemoveLord. Без Factional War фикс остаётся актуальным.
+    /// если FillEmptyGroup уже принимает pawnGroupMakerParms и зовёт MaxPawnCost, либо метод
+    /// этого типа зовёт LordManager.RemoveLord. Одно место выключает фикс целиком. Без
+    /// Factional War фикс остаётся актуальным.
     /// </summary>
     public static class FactionBombardmentOneSideFixFeatures
     {

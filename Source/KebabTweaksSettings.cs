@@ -44,6 +44,9 @@ namespace HSK.KebabTweaks
         public static bool EnableHospitalityGuestApparelOptimizeFix = true;
         public static bool EnableLowTpsPawnDump;
         public static bool EnableIdleWorkSearchCooldown = true;
+        public static bool EnableAllowedAreaLock;
+        public static bool EnableAllowedAreaLockFleeAttack = true;
+        public static bool EnableAllowedAreaLockAchtung = true;
         public static bool EnableParanoidPerfectionist;
         public static bool ParanoidCatchCritical = true;
         public static bool ParanoidCatchAnyError;
@@ -105,6 +108,14 @@ namespace HSK.KebabTweaks
         public static bool EnableFactionBombardmentOneSideFix = true;
         public static bool EnableTurretUndraftLastShotFix = true;
         public static bool EnableHugsLibLogPathFix = true;
+        public static bool EnableWikiRimRecipeCountFix = true;
+        public static bool EnableTerrainUnderBuildingsFix = true;
+        public static bool EnableHandlerFoodDropFix = true;
+        public static bool EnableRoofDamageAndFireFix = true;
+        public static bool EnableCraftableArmorsResearchFix = true;
+        public static bool EnableSkyfallerOpenLandingRoofFix = true;
+        public static bool EnableLoggingWoodLeaveFix = true;
+        public static bool EnableThickRoofRepairFix = true;
 
 #if RIMWORLD_1_6
         public static bool AppliedCatCrazyTime;
@@ -124,6 +135,7 @@ namespace HSK.KebabTweaks
         public static bool AppliedHospitalityGuestApparelOptimizeFix = true;
         public static bool AppliedLowTpsPawnDump;
         public static bool AppliedIdleWorkSearchCooldown = true;
+        public static bool AppliedAllowedAreaLock;
         public static bool AppliedParanoidPerfectionist;
         public static bool AppliedDrillLimitPatch = true;
         public static bool AppliedStartingCorpsesNoHaul = true;
@@ -169,6 +181,14 @@ namespace HSK.KebabTweaks
         public static bool AppliedFactionBombardmentOneSideFix = true;
         public static bool AppliedTurretUndraftLastShotFix = true;
         public static bool AppliedHugsLibLogPathFix = true;
+        public static bool AppliedWikiRimRecipeCountFix = true;
+        public static bool AppliedTerrainUnderBuildingsFix = true;
+        public static bool AppliedHandlerFoodDropFix = true;
+        public static bool AppliedRoofDamageAndFireFix = true;
+        public static bool AppliedCraftableArmorsResearchFix = true;
+        public static bool AppliedSkyfallerOpenLandingRoofFix = true;
+        public static bool AppliedLoggingWoodLeaveFix = true;
+        public static bool AppliedThickRoofRepairFix = true;
 
         public static bool CatCrazyTimeEnableLogging;
         public static bool CatFloorSleepEnableLogging;
@@ -436,6 +456,40 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
+        /// True when a free colonist should stay inside the painted pocket they can walk.
+        ///
+        /// True, когда свободный колонист должен оставаться в закрашенном кармане, куда он дойдёт.
+        /// </summary>
+        public static bool IsAllowedAreaLockEnabled()
+        {
+            return IsPatchRunning(EnableAllowedAreaLock, false, FeatureAvailability.AllowedAreaLock);
+        }
+
+        /// <summary>
+        /// True when fleeing and fighting back stay inside the pocket too.
+        ///
+        /// True, когда бегство и ответная атака тоже остаются в кармане.
+        /// </summary>
+        public static bool IsAllowedAreaLockFleeAttackEnabled()
+        {
+            return IsAllowedAreaLockEnabled() && EnableAllowedAreaLockFleeAttack;
+        }
+
+        /// <summary>
+        /// True when a forced Achtung order may leave the pocket until that order ends.
+        /// A missing Achtung call keeps this false.
+        ///
+        /// True, когда принудительный приказ Achtung может выйти из кармана до конца приказа.
+        /// Пропавший вызов Achtung оставляет это ложным.
+        /// </summary>
+        public static bool IsAllowedAreaLockAchtungEnabled()
+        {
+            return IsAllowedAreaLockEnabled()
+                && EnableAllowedAreaLockAchtung
+                && !FeatureAvailability.IsBlocked(FeatureAvailability.AllowedAreaLockAchtung);
+        }
+
+        /// <summary>
         /// True when monument material choices should hide options with nothing on the map.
         ///
         /// True, когда выбор материалов монумента должен скрывать варианты, которых нет на карте.
@@ -653,15 +707,153 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
-        /// True when the faction-bombardment hooks should run: current enable while
-        /// SK.FactionalWarPawnGroupPatches is absent; Obsolete section plus leftover enable
-        /// when that Core_SK type already fills an empty group and removes a one-sided pair.
-        /// Factional War absent blocks the hooks.
+        /// True when the recipe-page product count should gain a space: current enable while
+        /// the glued "x" is still written. Obsolete section plus leftover enable when that
+        /// line already has a space. WikiRim absent blocks the hook.
         ///
-        /// True, когда хуки фракционной бомбардировки должны работать: обычный enable, пока
-        /// нет SK.FactionalWarPawnGroupPatches; раздел «Устаревшие» плюс leftover enable, если
-        /// этот тип Core_SK уже заполняет пустую группу и снимает одностороннюю пару.
-        /// Без Factional War хуки не работают.
+        /// True, когда на странице рецепта перед числом продукта нужен пробел: обычный enable,
+        /// пока всё ещё пишется склеенный "x". Раздел «Устаревшие» плюс leftover enable, если
+        /// в этой строке уже есть пробел. Без WikiRim хук не работает.
+        /// </summary>
+        public static bool IsWikiRimRecipeCountFixEnabled()
+        {
+            return IsFixRunning(
+                EnableWikiRimRecipeCountFix,
+                FixSymptomProbe.IsWikiRimRecipeCountFixLeftover(),
+                FeatureAvailability.WikiRimRecipeCount);
+        }
+
+        /// <summary>
+        /// True when a terrain brush should refuse ground a building already on the cell cannot
+        /// stand on. Obsolete section plus leftover enable when either the brush spawn or the
+        /// placement preview already refuses that result. One site turns the whole fix off.
+        /// Fertile Fields absent blocks the hooks.
+        ///
+        /// True, когда кисть ландшафта должна отказывать в земле, на которой уже стоящая
+        /// постройка не может стоять. Раздел «Устаревшие» плюс leftover enable, если появление
+        /// кисти или предпросмотр установки уже отказывает в таком итоге. Одно место выключает
+        /// фикс целиком. Без Fertile Fields хуки не работают.
+        /// </summary>
+        public static bool IsTerrainUnderBuildingsFixEnabled()
+        {
+            return IsFixRunning(
+                EnableTerrainUnderBuildingsFix,
+                FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover(),
+                FeatureAvailability.TerrainUnderBuildings);
+        }
+
+        /// <summary>
+        /// True when a handler's extra animal food should stay in inventory. Obsolete section
+        /// plus leftover enable when the hold count is already refreshed. Combat Extended
+        /// absent blocks the hook.
+        ///
+        /// True, когда лишний корм у дрессировщика должен оставаться в инвентаре. Раздел
+        /// «Устаревшие» плюс leftover enable, если число запаса уже обновляется. Без Combat
+        /// Extended хук не работает.
+        /// </summary>
+        public static bool IsHandlerFoodDropFixEnabled()
+        {
+            return IsFixRunning(
+                EnableHandlerFoodDropFix,
+                FixSymptomProbe.IsHandlerFoodDropFixLeftover(),
+                FeatureAvailability.HandlerFoodDrop);
+        }
+
+        /// <summary>
+        /// True when roof hit points and roof fires should follow Enable damage and Enable roof
+        /// fires. Obsolete section plus leftover enable when any one Stratum site already
+        /// follows either toggle. One site turns the whole fix off. Stratum absent blocks the hooks.
+        ///
+        /// True, когда прочность крыши и пожар крыши должны слушаться Enable damage и Enable
+        /// roof fires. Раздел «Устаревшие» плюс leftover enable, если хотя бы одно место Stratum
+        /// уже слушается любой из этих галок. Одно место выключает фикс целиком. Без Stratum
+        /// хуки не работают.
+        /// </summary>
+        public static bool IsRoofDamageAndFireFixEnabled()
+        {
+            return IsFixRunning(
+                EnableRoofDamageAndFireFix,
+                FixSymptomProbe.IsRoofDamageAndFireFixLeftover(),
+                FeatureAvailability.RoofDamageAndFire);
+        }
+
+        /// <summary>
+        /// True when clothes and armor that cannot be made should drop off the research tab.
+        /// Research Tree SK absent blocks the hook.
+        ///
+        /// True, когда одежда и броня, которые нельзя изготовить, должны исчезнуть из вкладки технологий.
+        /// Без Research Tree SK хук не работает.
+        /// </summary>
+        public static bool IsCraftableArmorsResearchFixEnabled()
+        {
+            return IsFixRunning(
+                EnableCraftableArmorsResearchFix,
+                false,
+                FeatureAvailability.CraftableArmorsResearch);
+        }
+
+        /// <summary>
+        /// True when an open skyfaller landing should leave the neighboring roof alone.
+        /// Obsolete section plus leftover enable when HitRoof_Prefix already returns before
+        /// the expanded rect. Stratum absent blocks the hook.
+        ///
+        /// True, когда открытая посадка скайфоллера должна оставить соседнюю крышу.
+        /// Раздел «Устаревшие» плюс leftover enable, если HitRoof_Prefix уже выходит до
+        /// расширенного прямоугольника. Без Stratum хук не работает.
+        /// </summary>
+        public static bool IsSkyfallerOpenLandingRoofFixEnabled()
+        {
+            return IsFixRunning(
+                EnableSkyfallerOpenLandingRoofFix,
+                FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover(),
+                FeatureAvailability.SkyfallerOpenLanding);
+        }
+
+        /// <summary>
+        /// True when logging raiders should pick up the logs they chopped. Current enable
+        /// while Core SK does not already haul Wooden and WoodLogs. Obsolete section plus
+        /// leftover enable when that Core SK hook is present. Raid Extension absent blocks the hook.
+        ///
+        /// True, когда лесорубы должны забирать нарубленные брёвна. Обычный enable, пока Core SK
+        /// ещё не уносит Wooden и WoodLogs. Раздел «Устаревшие» плюс leftover enable, если этот
+        /// хук Core SK уже есть. Без Raid Extension хук не работает.
+        /// </summary>
+        public static bool IsLoggingWoodLeaveFixEnabled()
+        {
+            return IsFixRunning(
+                EnableLoggingWoodLeaveFix,
+                FixSymptomProbe.IsLoggingWoodLeaveFixLeftover(),
+                FeatureAvailability.LoggingWoodLeave);
+        }
+
+        /// <summary>
+        /// True when a roof cell that is already fully repaired should leave the repair job.
+        /// Obsolete section plus leftover enable when any one Stratum site already refuses or
+        /// drops that cell. One site turns the whole fix off. Stratum absent, or repair members
+        /// of the wrong shape, block the hooks.
+        ///
+        /// True, когда клетка крыши, которая уже полностью починена, не должна получать работу починки.
+        /// Раздел «Устаревшие» плюс leftover enable, если хотя бы одно место Stratum уже не берёт
+        /// такую клетку или снимает её с очереди. Одно место выключает фикс целиком. Без Stratum
+        /// или при другой форме членов починки хуки не работают.
+        /// </summary>
+        public static bool IsThickRoofRepairFixEnabled()
+        {
+            return IsFixRunning(
+                EnableThickRoofRepairFix,
+                FixSymptomProbe.IsThickRoofRepairFixLeftover(),
+                FeatureAvailability.ThickRoofRepair);
+        }
+
+        /// <summary>
+        /// True when the faction-bombardment hooks should run. Obsolete section plus leftover
+        /// enable when SK.FactionalWarPawnGroupPatches already fills an empty group or removes
+        /// a one-sided pair. One site turns the whole fix off. Factional War absent blocks the hooks.
+        ///
+        /// True, когда хуки фракционной бомбардировки должны работать. Раздел «Устаревшие» плюс
+        /// leftover enable, если SK.FactionalWarPawnGroupPatches уже заполняет пустую группу или
+        /// снимает одностороннюю пару. Одно место выключает фикс целиком. Без Factional War
+        /// хуки не работают.
         /// </summary>
         public static bool IsFactionBombardmentOneSideFixEnabled()
         {
@@ -1144,6 +1336,32 @@ namespace HSK.KebabTweaks
                     listing.Gap(SettingsCheckboxRowGap);
                 },
                 availabilityId: FeatureAvailability.IdleWorkSearch);
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.AllowedAreaLock".Translate(),
+                "KebabTweaks.Patch.AllowedAreaLock.Tooltip".Translate(),
+                null,
+                ref EnableAllowedAreaLock, AppliedAllowedAreaLock, false, false,
+                ResetAllowedAreaLock,
+                () =>
+                {
+                    DrawSettingsCheckboxRow(
+                        listing,
+                        "AllowedAreaLock.FleeAttack".Translate(),
+                        ref EnableAllowedAreaLockFleeAttack,
+                        true,
+                        "AllowedAreaLock.FleeAttackTooltip".Translate());
+                    DrawSettingsRowSeparator(listing, fullWidth);
+                    DrawSettingsCheckboxRow(
+                        listing,
+                        "AllowedAreaLock.Achtung".Translate(),
+                        ref EnableAllowedAreaLockAchtung,
+                        true,
+                        "AllowedAreaLock.AchtungTooltip".Translate(),
+                        dependencyAvailable: !FeatureAvailability.IsBlocked(FeatureAvailability.AllowedAreaLockAchtung));
+                    listing.Gap(SettingsCheckboxRowGap);
+                },
+                availabilityId: FeatureAvailability.AllowedAreaLock);
 
             DrawPatchBlock(listing, fullWidth,
                 "KebabTweaks.Patch.ParanoidPerfectionist".Translate(),
@@ -1779,6 +1997,50 @@ namespace HSK.KebabTweaks
                 DrawHugsLibLogPathFixPatchBlock(listing, fullWidth, leftover: false);
             }
 
+            if (!FixSymptomProbe.IsWikiRimRecipeCountFixLeftover())
+            {
+                DrawWikiRimRecipeCountFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover())
+            {
+                DrawTerrainUnderBuildingsFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsHandlerFoodDropFixLeftover())
+            {
+                DrawHandlerFoodDropFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsRoofDamageAndFireFixLeftover())
+            {
+                DrawRoofDamageAndFireFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CraftableArmorsResearchFix".Translate(),
+                "KebabTweaks.Patch.CraftableArmorsResearchFix.Tooltip".Translate(),
+                null,
+                ref EnableCraftableArmorsResearchFix, AppliedCraftableArmorsResearchFix,
+                true, true, ResetCraftableArmorsResearchFix,
+                null,
+                availabilityId: FeatureAvailability.CraftableArmorsResearch);
+
+            if (!FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover())
+            {
+                DrawSkyfallerOpenLandingRoofFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsLoggingWoodLeaveFixLeftover())
+            {
+                DrawLoggingWoodLeaveFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsThickRoofRepairFixLeftover())
+            {
+                DrawThickRoofRepairFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
             if (HasAnyObsoleteLeftover())
             {
                 DrawObsoleteFixesSection(listing, fullWidth);
@@ -2297,6 +2559,41 @@ namespace HSK.KebabTweaks
             {
                 DrawHugsLibLogPathFixPatchBlock(listing, fullWidth, leftover: true);
             }
+
+            if (FixSymptomProbe.IsWikiRimRecipeCountFixLeftover())
+            {
+                DrawWikiRimRecipeCountFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover())
+            {
+                DrawTerrainUnderBuildingsFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsHandlerFoodDropFixLeftover())
+            {
+                DrawHandlerFoodDropFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsRoofDamageAndFireFixLeftover())
+            {
+                DrawRoofDamageAndFireFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover())
+            {
+                DrawSkyfallerOpenLandingRoofFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsLoggingWoodLeaveFixLeftover())
+            {
+                DrawLoggingWoodLeaveFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsThickRoofRepairFixLeftover())
+            {
+                DrawThickRoofRepairFixPatchBlock(listing, fullWidth, leftover: true);
+            }
         }
 
         private void DrawObsoleteFixesEnableHeaderRow(Listing_Standard listing)
@@ -2523,8 +2820,126 @@ namespace HSK.KebabTweaks
                 FixErrorTraceCatalog.HugsLibLogPathFixTipId,
                 interactive: leftover ? EnableObsoleteFixes : true,
                 relevancePercent: leftover ? 0 : (int?)null,
-                researchLink: FeatureResearchLinkCatalog.HugsLibLogPathFix,
                 availabilityId: FeatureAvailability.HugsLibLogPath);
+        }
+
+        private void DrawWikiRimRecipeCountFixPatchBlock(
+            Listing_Standard listing,
+            float fullWidth,
+            bool leftover)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.WikiRimRecipeCountFix".Translate(),
+                "KebabTweaks.Patch.WikiRimRecipeCountFix.Tooltip".Translate(),
+                null,
+                ref EnableWikiRimRecipeCountFix, AppliedWikiRimRecipeCountFix,
+                !leftover, false, ResetWikiRimRecipeCountFix,
+                null,
+                interactive: leftover ? EnableObsoleteFixes : true,
+                relevancePercent: leftover ? ObsoleteFixRelevancePercent : (int?)null,
+                availabilityId: FeatureAvailability.WikiRimRecipeCount);
+        }
+
+        private void DrawTerrainUnderBuildingsFixPatchBlock(
+            Listing_Standard listing,
+            float fullWidth,
+            bool leftover)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.TerrainUnderBuildingsFix".Translate(),
+                "KebabTweaks.Patch.TerrainUnderBuildingsFix.Tooltip".Translate(),
+                null,
+                ref EnableTerrainUnderBuildingsFix, AppliedTerrainUnderBuildingsFix,
+                !leftover, false, ResetTerrainUnderBuildingsFix,
+                null,
+                interactive: leftover ? EnableObsoleteFixes : true,
+                relevancePercent: leftover ? ObsoleteFixRelevancePercent : (int?)null,
+                availabilityId: FeatureAvailability.TerrainUnderBuildings);
+        }
+
+        private void DrawHandlerFoodDropFixPatchBlock(
+            Listing_Standard listing,
+            float fullWidth,
+            bool leftover)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.HandlerFoodDropFix".Translate(),
+                "KebabTweaks.Patch.HandlerFoodDropFix.Tooltip".Translate(),
+                null,
+                ref EnableHandlerFoodDropFix, AppliedHandlerFoodDropFix,
+                !leftover, false, ResetHandlerFoodDropFix,
+                null,
+                interactive: leftover ? EnableObsoleteFixes : true,
+                relevancePercent: leftover ? ObsoleteFixRelevancePercent : (int?)null,
+                availabilityId: FeatureAvailability.HandlerFoodDrop);
+        }
+
+        private void DrawRoofDamageAndFireFixPatchBlock(
+            Listing_Standard listing,
+            float fullWidth,
+            bool leftover)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.RoofDamageAndFireFix".Translate(),
+                "KebabTweaks.Patch.RoofDamageAndFireFix.Tooltip".Translate(),
+                null,
+                ref EnableRoofDamageAndFireFix, AppliedRoofDamageAndFireFix,
+                !leftover, false, ResetRoofDamageAndFireFix,
+                null,
+                interactive: leftover ? EnableObsoleteFixes : true,
+                relevancePercent: leftover ? ObsoleteFixRelevancePercent : (int?)null,
+                availabilityId: FeatureAvailability.RoofDamageAndFire);
+        }
+
+        private void DrawSkyfallerOpenLandingRoofFixPatchBlock(
+            Listing_Standard listing,
+            float fullWidth,
+            bool leftover)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.SkyfallerOpenLandingRoofFix".Translate(),
+                "KebabTweaks.Patch.SkyfallerOpenLandingRoofFix.Tooltip".Translate(),
+                null,
+                ref EnableSkyfallerOpenLandingRoofFix, AppliedSkyfallerOpenLandingRoofFix,
+                !leftover, false, ResetSkyfallerOpenLandingRoofFix,
+                null,
+                interactive: leftover ? EnableObsoleteFixes : true,
+                relevancePercent: leftover ? ObsoleteFixRelevancePercent : (int?)null,
+                availabilityId: FeatureAvailability.SkyfallerOpenLanding);
+        }
+
+        private void DrawLoggingWoodLeaveFixPatchBlock(
+            Listing_Standard listing,
+            float fullWidth,
+            bool leftover)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.LoggingWoodLeaveFix".Translate(),
+                "KebabTweaks.Patch.LoggingWoodLeaveFix.Tooltip".Translate(),
+                null,
+                ref EnableLoggingWoodLeaveFix, AppliedLoggingWoodLeaveFix,
+                !leftover, false, ResetLoggingWoodLeaveFix,
+                null,
+                interactive: leftover ? EnableObsoleteFixes : true,
+                relevancePercent: leftover ? ObsoleteFixRelevancePercent : (int?)null,
+                availabilityId: FeatureAvailability.LoggingWoodLeave);
+        }
+
+        private void DrawThickRoofRepairFixPatchBlock(
+            Listing_Standard listing,
+            float fullWidth,
+            bool leftover)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.ThickRoofRepairFix".Translate(),
+                "KebabTweaks.Patch.ThickRoofRepairFix.Tooltip".Translate(),
+                null,
+                ref EnableThickRoofRepairFix, AppliedThickRoofRepairFix,
+                !leftover, false, ResetThickRoofRepairFix,
+                null,
+                interactive: leftover ? EnableObsoleteFixes : true,
+                relevancePercent: leftover ? ObsoleteFixRelevancePercent : (int?)null,
+                availabilityId: FeatureAvailability.ThickRoofRepair);
         }
 
         private void DrawBurnWeaponBillFixPatchBlock(
@@ -4134,6 +4549,7 @@ namespace HSK.KebabTweaks
             ResetHospitalityGuestApparelOptimizeFix();
             ResetLowTpsPawnDump();
             ResetIdleWorkSearchCooldown();
+            ResetAllowedAreaLock();
             ResetParanoidPerfectionist();
             ResetDrillLimitPatch();
             ResetStartingCorpsesNoHaul();
@@ -4180,6 +4596,14 @@ namespace HSK.KebabTweaks
             ResetFactionBombardmentOneSideFix();
             ResetTurretUndraftLastShotFix();
             ResetHugsLibLogPathFix();
+            ResetWikiRimRecipeCountFix();
+            ResetTerrainUnderBuildingsFix();
+            ResetHandlerFoodDropFix();
+            ResetRoofDamageAndFireFix();
+            ResetCraftableArmorsResearchFix();
+            ResetSkyfallerOpenLandingRoofFix();
+            ResetLoggingWoodLeaveFix();
+            ResetThickRoofRepairFix();
             Write();
         }
 
@@ -4344,6 +4768,13 @@ namespace HSK.KebabTweaks
             IdleWorkSearchCooldownEnableLogging = false;
             IdleWorkSearchCooldownTicks = DefaultIdleWorkSearchCooldownTicks;
             IdleWorkSearchCooldownTicks_Buffer = null;
+        }
+
+        private static void ResetAllowedAreaLock()
+        {
+            EnableAllowedAreaLock = false;
+            EnableAllowedAreaLockFleeAttack = true;
+            EnableAllowedAreaLockAchtung = true;
         }
 
         private static void ResetDrillLimitPatch()
@@ -4647,6 +5078,26 @@ namespace HSK.KebabTweaks
             {
                 ResetHugsLibLogPathFix();
             }
+
+            if (FixSymptomProbe.IsWikiRimRecipeCountFixLeftover())
+            {
+                ResetWikiRimRecipeCountFix();
+            }
+
+            if (FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover())
+            {
+                ResetTerrainUnderBuildingsFix();
+            }
+
+            if (FixSymptomProbe.IsHandlerFoodDropFixLeftover())
+            {
+                ResetHandlerFoodDropFix();
+            }
+
+            if (FixSymptomProbe.IsRoofDamageAndFireFixLeftover())
+            {
+                ResetRoofDamageAndFireFix();
+            }
         }
 
         /// <summary>
@@ -4781,6 +5232,41 @@ namespace HSK.KebabTweaks
                 EnableHugsLibLogPathFix = true;
             }
 
+            if (!FixSymptomProbe.IsWikiRimRecipeCountFixLeftover())
+            {
+                EnableWikiRimRecipeCountFix = true;
+            }
+
+            if (!FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover())
+            {
+                EnableTerrainUnderBuildingsFix = true;
+            }
+
+            if (!FixSymptomProbe.IsHandlerFoodDropFixLeftover())
+            {
+                EnableHandlerFoodDropFix = true;
+            }
+
+            if (!FixSymptomProbe.IsRoofDamageAndFireFixLeftover())
+            {
+                EnableRoofDamageAndFireFix = true;
+            }
+
+            if (!FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover())
+            {
+                EnableSkyfallerOpenLandingRoofFix = true;
+            }
+
+            if (!FixSymptomProbe.IsLoggingWoodLeaveFixLeftover())
+            {
+                EnableLoggingWoodLeaveFix = true;
+            }
+
+            if (!FixSymptomProbe.IsThickRoofRepairFixLeftover())
+            {
+                EnableThickRoofRepairFix = true;
+            }
+
             if (!FixSymptomProbe.IsArchitectSearchResearchPatchLeftover())
             {
                 EnableArchitectSearchResearchPatch = true;
@@ -4900,6 +5386,41 @@ namespace HSK.KebabTweaks
             {
                 EnableHugsLibLogPathFix = false;
             }
+
+            if (FixSymptomProbe.IsWikiRimRecipeCountFixLeftover())
+            {
+                EnableWikiRimRecipeCountFix = false;
+            }
+
+            if (FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover())
+            {
+                EnableTerrainUnderBuildingsFix = false;
+            }
+
+            if (FixSymptomProbe.IsHandlerFoodDropFixLeftover())
+            {
+                EnableHandlerFoodDropFix = false;
+            }
+
+            if (FixSymptomProbe.IsRoofDamageAndFireFixLeftover())
+            {
+                EnableRoofDamageAndFireFix = false;
+            }
+
+            if (FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover())
+            {
+                EnableSkyfallerOpenLandingRoofFix = false;
+            }
+
+            if (FixSymptomProbe.IsLoggingWoodLeaveFixLeftover())
+            {
+                EnableLoggingWoodLeaveFix = false;
+            }
+
+            if (FixSymptomProbe.IsThickRoofRepairFixLeftover())
+            {
+                EnableThickRoofRepairFix = false;
+            }
         }
 
         private static void ResetMapPreviewRngBaselineFix()
@@ -5002,6 +5523,46 @@ namespace HSK.KebabTweaks
             EnableHugsLibLogPathFix = !FixSymptomProbe.IsHugsLibLogPathFixLeftover();
         }
 
+        private static void ResetWikiRimRecipeCountFix()
+        {
+            EnableWikiRimRecipeCountFix = !FixSymptomProbe.IsWikiRimRecipeCountFixLeftover();
+        }
+
+        private static void ResetTerrainUnderBuildingsFix()
+        {
+            EnableTerrainUnderBuildingsFix = !FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover();
+        }
+
+        private static void ResetHandlerFoodDropFix()
+        {
+            EnableHandlerFoodDropFix = !FixSymptomProbe.IsHandlerFoodDropFixLeftover();
+        }
+
+        private static void ResetRoofDamageAndFireFix()
+        {
+            EnableRoofDamageAndFireFix = !FixSymptomProbe.IsRoofDamageAndFireFixLeftover();
+        }
+
+        private static void ResetCraftableArmorsResearchFix()
+        {
+            EnableCraftableArmorsResearchFix = true;
+        }
+
+        private static void ResetSkyfallerOpenLandingRoofFix()
+        {
+            EnableSkyfallerOpenLandingRoofFix = !FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover();
+        }
+
+        private static void ResetLoggingWoodLeaveFix()
+        {
+            EnableLoggingWoodLeaveFix = !FixSymptomProbe.IsLoggingWoodLeaveFixLeftover();
+        }
+
+        private static void ResetThickRoofRepairFix()
+        {
+            EnableThickRoofRepairFix = !FixSymptomProbe.IsThickRoofRepairFixLeftover();
+        }
+
         public override void ExposeData()
         {
             base.ExposeData();
@@ -5027,6 +5588,11 @@ namespace HSK.KebabTweaks
                 "EnableHospitalityGuestApparelOptimizeFix", defaultValue: true);
             Scribe_Values.Look(ref EnableLowTpsPawnDump, "EnableLowTpsPawnDump", defaultValue: false);
             Scribe_Values.Look(ref EnableIdleWorkSearchCooldown, "EnableIdleWorkSearchCooldown",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableAllowedAreaLock, "EnableAllowedAreaLock", defaultValue: false);
+            Scribe_Values.Look(ref EnableAllowedAreaLockFleeAttack, "EnableAllowedAreaLockFleeAttack",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableAllowedAreaLockAchtung, "EnableAllowedAreaLockAchtung",
                 defaultValue: true);
             Scribe_Values.Look(ref EnableParanoidPerfectionist, "EnableParanoidPerfectionist", defaultValue: false);
             Scribe_Values.Look(ref ParanoidCatchCritical, "ParanoidCatchCritical", defaultValue: true);
@@ -5145,6 +5711,22 @@ namespace HSK.KebabTweaks
                 !FixSymptomProbe.IsTurretUndraftLastShotFixLeftover());
             Scribe_Values.Look(ref EnableHugsLibLogPathFix, "EnableHugsLibLogPathFix",
                 !FixSymptomProbe.IsHugsLibLogPathFixLeftover());
+            Scribe_Values.Look(ref EnableWikiRimRecipeCountFix, "EnableWikiRimRecipeCountFix",
+                !FixSymptomProbe.IsWikiRimRecipeCountFixLeftover());
+            Scribe_Values.Look(ref EnableTerrainUnderBuildingsFix, "EnableTerrainUnderBuildingsFix",
+                !FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover());
+            Scribe_Values.Look(ref EnableHandlerFoodDropFix, "EnableHandlerFoodDropFix",
+                !FixSymptomProbe.IsHandlerFoodDropFixLeftover());
+            Scribe_Values.Look(ref EnableRoofDamageAndFireFix, "EnableRoofDamageAndFireFix",
+                !FixSymptomProbe.IsRoofDamageAndFireFixLeftover());
+            Scribe_Values.Look(ref EnableCraftableArmorsResearchFix, "EnableCraftableArmorsResearchFix",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableSkyfallerOpenLandingRoofFix, "EnableSkyfallerOpenLandingRoofFix",
+                !FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover());
+            Scribe_Values.Look(ref EnableLoggingWoodLeaveFix, "EnableLoggingWoodLeaveFix",
+                !FixSymptomProbe.IsLoggingWoodLeaveFixLeftover());
+            Scribe_Values.Look(ref EnableThickRoofRepairFix, "EnableThickRoofRepairFix",
+                !FixSymptomProbe.IsThickRoofRepairFixLeftover());
 
             Scribe_Values.Look(ref CatCrazyTimeEnableLogging, "CatCrazyTimeEnableLogging", defaultValue: false);
             Scribe_Values.Look(ref CatFloorSleepEnableLogging, "CatFloorSleepEnableLogging", defaultValue: false);

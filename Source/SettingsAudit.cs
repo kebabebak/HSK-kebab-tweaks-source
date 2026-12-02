@@ -496,6 +496,10 @@ namespace HSK.KebabTweaks
             Int(list, "idle-search:ticks", () => KebabTweaksSettings.IdleWorkSearchCooldownTicks,
                 KebabTweaksSettings.DefaultIdleWorkSearchCooldownTicks);
 
+            Bool(list, "area-lock", () => KebabTweaksSettings.EnableAllowedAreaLock, false);
+            Bool(list, "area-lock:flee", () => KebabTweaksSettings.EnableAllowedAreaLockFleeAttack, true);
+            Bool(list, "area-lock:achtung", () => KebabTweaksSettings.EnableAllowedAreaLockAchtung, true);
+
             Bool(list, "grower", () => KebabTweaksSettings.EnableGrowerCutTrees,
                 () => !FixSymptomProbe.IsGrowerCutTreesPatchLeftover());
             Bool(list, "grower:log", () => KebabTweaksSettings.GrowerCutTreesEnableLogging, false);
@@ -590,6 +594,21 @@ namespace HSK.KebabTweaks
                 () => !FixSymptomProbe.IsTurretUndraftLastShotFixLeftover());
             Bool(list, "log-copy", () => KebabTweaksSettings.EnableHugsLibLogPathFix,
                 () => !FixSymptomProbe.IsHugsLibLogPathFixLeftover());
+            Bool(list, "wiki-count", () => KebabTweaksSettings.EnableWikiRimRecipeCountFix,
+                () => !FixSymptomProbe.IsWikiRimRecipeCountFixLeftover());
+            Bool(list, "terrain-door", () => KebabTweaksSettings.EnableTerrainUnderBuildingsFix,
+                () => !FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover());
+            Bool(list, "handler-food", () => KebabTweaksSettings.EnableHandlerFoodDropFix,
+                () => !FixSymptomProbe.IsHandlerFoodDropFixLeftover());
+            Bool(list, "roof-damage", () => KebabTweaksSettings.EnableRoofDamageAndFireFix,
+                () => !FixSymptomProbe.IsRoofDamageAndFireFixLeftover());
+            Bool(list, "caa-research", () => KebabTweaksSettings.EnableCraftableArmorsResearchFix, true);
+            Bool(list, "open-landing", () => KebabTweaksSettings.EnableSkyfallerOpenLandingRoofFix,
+                () => !FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover());
+            Bool(list, "logging-wood", () => KebabTweaksSettings.EnableLoggingWoodLeaveFix,
+                () => !FixSymptomProbe.IsLoggingWoodLeaveFixLeftover());
+            Bool(list, "thick-roof", () => KebabTweaksSettings.EnableThickRoofRepairFix,
+                () => !FixSymptomProbe.IsThickRoofRepairFixLeftover());
             Bool(list, "map-preview", () => KebabTweaksSettings.EnableMapPreviewRngBaselineFix, true);
             Bool(list, "unified-xml", () => KebabTweaksSettings.EnableUnifiedXmlPathFix, true);
             Bool(list, "menu-bg", () => KebabTweaksSettings.EnableMainMenuBgFitFix,
