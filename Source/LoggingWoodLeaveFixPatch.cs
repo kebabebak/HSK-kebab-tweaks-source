@@ -19,8 +19,10 @@ namespace HSK.KebabTweaks
     /// Search radius 50, extra stacks of the same def within 40, and the carry count are
     /// the same limits as that giver. Planks are not taken. No Raid Extension type is named
     /// in a signature. At startup the giver, its Job return and Pawn argument, the job def,
-    /// the two categories, and the vanilla calls this hook uses are resolved by name. Any
-    /// miss skips the hook. Leftover when SK.RaidExtensionLoggingWoodPatches already contains
+    /// the two categories, and the vanilla calls this hook uses are resolved by name.
+    /// CanReserve, CanReserveAndReach, and NormalMaxDanger are extensions, so they are
+    /// resolved on ReservationUtility and DangerUtility. Any miss skips the hook. Leftover
+    /// when SK.RaidExtensionLoggingWoodPatches already contains
     /// the giver name, Wooden, WoodLogs, and SrTakeWoodExit. Raid Extension absent stays current.
     ///
     /// Проблема: JobGiverTakeWoodExit из Raid Extension берёт вещь только если в категориях
@@ -33,7 +35,9 @@ namespace HSK.KebabTweaks
     /// соседние стаки того же дефа в пределах 40 и число переноски - те же пределы, что у
     /// этого giver. Доски не берутся. Тип Raid Extension в сигнатуре не назван. На старте по
     /// имени ищутся giver, возврат Job и аргумент Pawn, деф работы, обе категории и ванильные
-    /// вызовы, которыми пользуется хук. Любой промах пропускает хук. Leftover, если
+    /// вызовы, которыми пользуется хук. CanReserve, CanReserveAndReach и NormalMaxDanger -
+    /// расширения, поэтому они ищутся у ReservationUtility и DangerUtility. Любой промах
+    /// пропускает хук. Leftover, если
     /// SK.RaidExtensionLoggingWoodPatches уже содержит имя giver, Wooden, WoodLogs и
     /// SrTakeWoodExit. Без Raid Extension фикс остаётся актуальным.
     /// </summary>
@@ -340,25 +344,31 @@ namespace HSK.KebabTweaks
                 return "JobMaker.MakeJob";
             }
 
-            if (!HasParameters(typeof(Pawn), "CanReserve", typeof(bool), typeof(LocalTargetInfo)))
+            if (!HasParameters(
+                typeof(ReservationUtility),
+                "CanReserve",
+                typeof(bool),
+                typeof(Pawn),
+                typeof(LocalTargetInfo)))
             {
-                return "Pawn.CanReserve";
+                return "ReservationUtility.CanReserve";
             }
 
             if (!HasParameters(
-                typeof(Pawn),
+                typeof(ReservationUtility),
                 "CanReserveAndReach",
                 typeof(bool),
+                typeof(Pawn),
                 typeof(LocalTargetInfo),
                 typeof(PathEndMode),
                 typeof(Danger)))
             {
-                return "Pawn.CanReserveAndReach";
+                return "ReservationUtility.CanReserveAndReach";
             }
 
-            if (AccessTools.Method(typeof(Pawn), "NormalMaxDanger") == null)
+            if (AccessTools.Method(typeof(DangerUtility), "NormalMaxDanger", new[] { typeof(Pawn) }) == null)
             {
-                return "Pawn.NormalMaxDanger";
+                return "DangerUtility.NormalMaxDanger";
             }
 
             if (!HasParameters(typeof(Reachability), "CanReachMapEdge", typeof(bool), typeof(IntVec3), typeof(TraverseParms)))
