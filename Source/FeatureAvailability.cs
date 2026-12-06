@@ -78,6 +78,12 @@ namespace HSK.KebabTweaks
         public const string SkyfallerOpenLanding = "SkyfallerOpenLandingRoofFixFeatures";
         public const string LoggingWoodLeave = "LoggingWoodLeaveFixFeatures";
         public const string ThickRoofRepair = "ThickRoofRepairFixFeatures";
+        public const string PrisonerCaravanWeapon = "PrisonerCaravanArmLocksFixFeatures";
+        public const string FishingBaitPickup = "FishingBaitPickupFixFeatures";
+        public const string LocksPetDoor = "LocksPetDoorFixFeatures";
+        public const string FormingCaravanDoor = "FormingCaravanDoorFixFeatures";
+        public const string CellDoor = "CellDoorFixFeatures";
+        public const string DevToolbar = "DevToolbarIconFixFeatures";
         public const string ArchitectSearch = "ArchitectSearchResearchPatchFeatures";
         public const string ArchitectInfoBox = "ArchitectInfoBoxFpsFixFeatures";
         public const string SoldPawn = "SoldPawnExitGoodwillFixFeatures";

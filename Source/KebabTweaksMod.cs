@@ -86,18 +86,6 @@ namespace HSK.KebabTweaks
                     KebabTweaksSettings.EnableCeExtendedLoadoutMedicineLabelFix;
             }
 
-            if (KebabTweaksSettings.EnableCraftableArmorsResearchFix)
-            {
-                try
-                {
-                    CraftableArmorsResearchFixFeatures.ApplyEarly(harmony);
-                }
-                catch (Exception ex)
-                {
-                    Log.Error("[HSK kebab tweaks] Failed to apply craftable armors research fix early: " + ex);
-                }
-            }
-
             try
             {
                 ParanoidPerfectionistFeatures.Apply(harmony);
@@ -432,6 +420,36 @@ namespace HSK.KebabTweaks
                     KebabTweaksSettings.IsThickRoofRepairFixEnabled(), null,
                     FeatureAvailability.ThickRoofRepair,
                     () => ThickRoofRepairFixFeatures.Apply(harmony));
+                PrisonerCaravanArmLocksFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedPrisonerCaravanWeaponFix,
+                    KebabTweaksSettings.IsPrisonerCaravanWeaponFixEnabled(), null,
+                    FeatureAvailability.PrisonerCaravanWeapon,
+                    () => PrisonerCaravanArmLocksFixFeatures.Apply(harmony));
+                FishingBaitPickupFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedFishingBaitPickupFix,
+                    KebabTweaksSettings.IsFishingBaitPickupFixEnabled(), null,
+                    FeatureAvailability.FishingBaitPickup,
+                    () => FishingBaitPickupFixFeatures.Apply(harmony));
+                LocksPetDoorFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedLocksPetDoorFix,
+                    KebabTweaksSettings.IsLocksPetDoorFixEnabled(), null,
+                    FeatureAvailability.LocksPetDoor,
+                    () => LocksPetDoorFixFeatures.Apply(harmony));
+                FormingCaravanDoorFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedFormingCaravanDoorFix,
+                    KebabTweaksSettings.IsFormingCaravanDoorFixEnabled(), null,
+                    FeatureAvailability.FormingCaravanDoor,
+                    () => FormingCaravanDoorFixFeatures.Apply(harmony));
+                CellDoorFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedCellDoorFix,
+                    KebabTweaksSettings.IsCellDoorFixEnabled(), null,
+                    FeatureAvailability.CellDoor,
+                    () => CellDoorFixFeatures.Apply(harmony));
+                DevToolbarIconFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedDevToolbarIconFix,
+                    KebabTweaksSettings.IsDevToolbarIconFixEnabled(), null,
+                    FeatureAvailability.DevToolbar,
+                    () => DevToolbarIconFixFeatures.Apply(harmony));
                 ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedArchitectSearchResearchPatch,
                     KebabTweaksSettings.IsArchitectSearchResearchPatchEnabled(), null,
                     "ArchitectSearchResearchPatchFeatures",

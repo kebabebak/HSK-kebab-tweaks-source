@@ -102,25 +102,8 @@ namespace HSK.KebabTweaks
             }
 
             Log.Message(
-                "[HSK kebab tweaks] Fermenter fill amounts fix loaded (verbose logging " +
-                $"{(KebabTweaksSettings.UfFillExtraIngredientsFixEnableLogging ? "ON" : "OFF")}, " +
-                $"cap pickup {(KebabTweaksSettings.EnableUfFillCapPickupToBillCount ? "ON" : "OFF")}).");
-        }
-    }
-
-    /// <summary>
-    /// Writes Log.Message only when UfFillExtraIngredientsFixEnableLogging is on.
-    ///
-    /// Пишет Log.Message только при включённом UfFillExtraIngredientsFixEnableLogging.
-    /// </summary>
-    internal static class UfFillExtraIngredientsFixLog
-    {
-        public static void Message(string text)
-        {
-            if (KebabTweaksSettings.UfFillExtraIngredientsFixEnableLogging)
-            {
-                Log.Message(text);
-            }
+                "[HSK kebab tweaks] Fermenter fill amounts fix loaded (cap pickup " +
+                $"{(KebabTweaksSettings.EnableUfFillCapPickupToBillCount ? "ON" : "OFF")}).");
         }
     }
 
@@ -144,15 +127,7 @@ namespace HSK.KebabTweaks
             }
 
             Job job = actor.CurJob;
-            int before = UfFillExtraPlacedCounts.SumPlacedCounts(job);
             UfFillExtraPlacedCounts.TrimToRecipeNeed(job);
-            int after = UfFillExtraPlacedCounts.SumPlacedCounts(job);
-            if (after != before)
-            {
-                UfFillExtraIngredientsFixLog.Message(
-                    $"[UfFillExtraIngredientsFix] Trimmed placed counts {before} -> {after} for {actor} " +
-                    $"bill {job?.bill?.Label}.");
-            }
         }
     }
 
@@ -184,7 +159,6 @@ namespace HSK.KebabTweaks
                 return;
             }
 
-            int original = count;
             if (count > remaining)
             {
                 count = remaining;
@@ -193,13 +167,6 @@ namespace HSK.KebabTweaks
             if (job.count > remaining)
             {
                 job.count = remaining;
-            }
-
-            if (count != original)
-            {
-                UfFillExtraIngredientsFixLog.Message(
-                    $"[UfFillExtraIngredientsFix] Clamped pickup for {__instance.pawn} {item.def.defName} " +
-                    $"{original} -> {count} (need {remaining}).");
             }
         }
 
@@ -245,13 +212,8 @@ namespace HSK.KebabTweaks
 
             if (map == null || !GenPlace.TryPlaceThing(split, cell, map, ThingPlaceMode.Near))
             {
-                UfFillExtraIngredientsFixLog.Message(
-                    $"[UfFillExtraIngredientsFix] Could not return extra {split} for {pawn}; left in carry.");
                 return;
             }
-
-            UfFillExtraIngredientsFixLog.Message(
-                $"[UfFillExtraIngredientsFix] Returned extra {extra} {carried.def.defName} at {cell} for {pawn}.");
         }
     }
 
@@ -303,10 +265,7 @@ namespace HSK.KebabTweaks
                 if (UfFillCarryCap.HasEnoughOfCarried(actor))
                 {
                     ThingDef def = actor.carryTracker.CarriedThing.def;
-                    int removed = UfFillCarryCap.PruneQueuedOfDef(actor.CurJob, def);
-                    UfFillExtraIngredientsFixLog.Message(
-                        $"[UfFillExtraIngredientsFix] Skip further collect for {actor} {def.defName} " +
-                        $"(pruned {removed} queue entries).");
+                    UfFillCarryCap.PruneQueuedOfDef(actor.CurJob, def);
                     return;
                 }
 
@@ -449,12 +408,7 @@ namespace HSK.KebabTweaks
             }
 
             ThingDef def = pawn.carryTracker.CarriedThing.def;
-            int removed = PruneQueuedOfDef(pawn.CurJob, def);
-            if (removed > 0)
-            {
-                UfFillExtraIngredientsFixLog.Message(
-                    $"[UfFillExtraIngredientsFix] Pruned {removed} queued leftover {def.defName} for {pawn}.");
-            }
+            PruneQueuedOfDef(pawn.CurJob, def);
         }
 
         public static int PruneQueuedOfDef(Job job, ThingDef def)

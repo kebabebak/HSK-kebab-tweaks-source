@@ -94,7 +94,6 @@ namespace HSK.KebabTweaks
         public static bool EnableRimatomicsGuidancePanelFix = true;
         public static bool EnableUfFillExtraIngredientsFix = true;
         public static bool EnableUfFillCapPickupToBillCount = true;
-        public static bool UfFillExtraIngredientsFixEnableLogging;
         public static bool EnableBurnWeaponBillFix;
         public static bool EnableBreachAxeWorkAmountFix;
         public static bool EnableRawFungusBillFix = true;
@@ -116,6 +115,12 @@ namespace HSK.KebabTweaks
         public static bool EnableSkyfallerOpenLandingRoofFix = true;
         public static bool EnableLoggingWoodLeaveFix = true;
         public static bool EnableThickRoofRepairFix = true;
+        public static bool EnablePrisonerCaravanWeaponFix = true;
+        public static bool EnableFishingBaitPickupFix = true;
+        public static bool EnableLocksPetDoorFix = true;
+        public static bool EnableFormingCaravanDoorFix = true;
+        public static bool EnableCellDoorFix = true;
+        public static bool EnableDevToolbarIconFix = true;
 
 #if RIMWORLD_1_6
         public static bool AppliedCatCrazyTime;
@@ -189,19 +194,18 @@ namespace HSK.KebabTweaks
         public static bool AppliedSkyfallerOpenLandingRoofFix = true;
         public static bool AppliedLoggingWoodLeaveFix = true;
         public static bool AppliedThickRoofRepairFix = true;
+        public static bool AppliedPrisonerCaravanWeaponFix = true;
+        public static bool AppliedFishingBaitPickupFix = true;
+        public static bool AppliedLocksPetDoorFix = true;
+        public static bool AppliedFormingCaravanDoorFix = true;
+        public static bool AppliedCellDoorFix = true;
+        public static bool AppliedDevToolbarIconFix = true;
 
-        public static bool CatCrazyTimeEnableLogging;
-        public static bool CatFloorSleepEnableLogging;
         public static bool GrowerCutTreesEnableLogging;
-        public static bool TakeFromMendingEnableLogging;
-        public static bool TakeFromMendingShowMaintenanceMessages;
-        public static bool TradeCaravanLordEnableLogging;
-        public static bool CompressibleOverlapFixEnableLogging;
 
         public static bool LowTpsEnableLogging;
         public static bool LowTpsColonistsOnly;
         public static bool LowTpsSkipWhenPaused;
-        public static bool LowTpsLogStartupMessage;
         public static float LowTpsThreshold = DefaultLowTpsThreshold;
         public static float LowTpsLogCooldownSeconds = DefaultLowTpsLogCooldownSeconds;
         public static string LowTpsThreshold_Buffer;
@@ -846,6 +850,100 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
+        /// True when a prisoner should not take a weapon from this Combat Extended giver.
+        /// Combat Extended absent, or a giver call this hook depends on, blocks the hook.
+        ///
+        /// True, когда пленник не должен брать оружие у этого giver Combat Extended.
+        /// Без Combat Extended или без вызова, от которого зависит хук, хук не работает.
+        /// </summary>
+        public static bool IsPrisonerCaravanWeaponFixEnabled()
+        {
+            return IsFixRunning(
+                EnablePrisonerCaravanWeaponFix,
+                false,
+                FeatureAvailability.PrisonerCaravanWeapon);
+        }
+
+        /// <summary>
+        /// True when a fishing TakeInventory should record a hold for the bait stack.
+        /// Core SK or Combat Extended absent, or a call this hook depends on, blocks the hook.
+        ///
+        /// True, когда TakeInventory рыбалки должен записать запас для стопки наживки.
+        /// Без Core SK или Combat Extended, или без вызова, от которого зависит хук, хук не работает.
+        /// </summary>
+        public static bool IsFishingBaitPickupFixEnabled()
+        {
+            return IsFixRunning(
+                EnableFishingBaitPickupFix,
+                false,
+                FeatureAvailability.FishingBaitPickup);
+        }
+
+        /// <summary>
+        /// True when a door set to pets should refuse a colony animal that missed the small-pet allow.
+        /// Locks absent, or a call this hook depends on, blocks the hook.
+        ///
+        /// True, когда дверь в режиме питомцев должна не пустить животное поселения, не прошедшее
+        /// допуск мелкого питомца. Без Locks, или без вызова, от которого зависит хук, хук не работает.
+        /// </summary>
+        public static bool IsLocksPetDoorFixEnabled()
+        {
+            return IsFixRunning(
+                EnableLocksPetDoorFix,
+                false,
+                FeatureAvailability.LocksPetDoor);
+        }
+
+        /// <summary>
+        /// True when an animal in a forming caravan should stay on the door's animal rules.
+        /// Locks absent, or a call this hook depends on, blocks the hook.
+        ///
+        /// True, когда животное в собирающемся караване должно остаться на правилах двери для
+        /// животных. Без Locks, или без вызова, от которого зависит хук, хук не работает.
+        /// </summary>
+        public static bool IsFormingCaravanDoorFixEnabled()
+        {
+            return IsFixRunning(
+                EnableFormingCaravanDoorFix,
+                false,
+                FeatureAvailability.FormingCaravanDoor);
+        }
+
+        /// <summary>
+        /// True when a cell door should refuse an animal that cannot pass a fence unless someone
+        /// this door allows is leading it. Core SK absent, or a call this hook depends on, blocks
+        /// the hook.
+        ///
+        /// True, когда дверь камеры должна не пустить животное, которое не проходит через ограду,
+        /// если его не ведёт тот, кого эта дверь пускает. Без Core SK, или без вызова, от которого
+        /// зависит хук, хук не работает.
+        /// </summary>
+        public static bool IsCellDoorFixEnabled()
+        {
+            return IsFixRunning(
+                EnableCellDoorFix,
+                false,
+                FeatureAvailability.CellDoor);
+        }
+
+        /// <summary>
+        /// True when a dev toolbar icon drawn after the toolbar's own buttons should stay inside
+        /// the toolbar. A changed toolbar method, or Core SK already updating that width, blocks
+        /// the hook.
+        ///
+        /// True, когда значок панели разработчика, нарисованный после её собственных кнопок, должен
+        /// оставаться внутри панели. Изменённый метод панели, или Core SK, который уже обновляет
+        /// эту ширину, хук не пускает.
+        /// </summary>
+        public static bool IsDevToolbarIconFixEnabled()
+        {
+            return IsFixRunning(
+                EnableDevToolbarIconFix,
+                false,
+                FeatureAvailability.DevToolbar);
+        }
+
+        /// <summary>
         /// True when the faction-bombardment hooks should run. Obsolete section plus leftover
         /// enable when SK.FactionalWarPawnGroupPatches already fills an empty group or removes
         /// a one-sided pair. One site turns the whole fix off. Factional War absent blocks the hooks.
@@ -1240,10 +1338,6 @@ namespace HSK.KebabTweaks
                         ref LowTpsSkipWhenPaused, false,
                         "LowTpsPawnDump.SkipWhenPausedTooltip".Translate());
                     DrawSettingsRowSeparator(listing, fullWidth);
-                    DrawSettingsCheckboxRow(listing, "LowTpsPawnDump.LogStartupMessage".Translate(),
-                        ref LowTpsLogStartupMessage, false,
-                        "LowTpsPawnDump.LogStartupMessageTooltip".Translate());
-                    DrawSettingsRowSeparator(listing, fullWidth);
                     DrawBodyContentNumericFloatRow(
                         listing,
                         fullWidth,
@@ -1627,16 +1721,7 @@ namespace HSK.KebabTweaks
                 "KebabTweaks.Patch.TakeFromMending.Tooltip".Translate(),
                 SupersededStandaloneMods.TakeFromMending,
                 ref EnableTakeFromMending, AppliedTakeFromMending, true, false, ResetTakeFromMending,
-                () =>
-                {
-                    DrawSettingsEnableLoggingCheckboxRow(listing, "TakeFromMendingPatch.EnableLogging".Translate(),
-                        () => TakeFromMendingEnableLogging, v => TakeFromMendingEnableLogging = v,
-                        "TakeFromMendingPatch.EnableLoggingTooltip".Translate());
-                    DrawSettingsRowSeparator(listing, fullWidth);
-                    DrawSettingsCheckboxRow(listing, "TakeFromMendingPatch.ShowMaintenanceMessages".Translate(),
-                        ref TakeFromMendingShowMaintenanceMessages, false,
-                        "TakeFromMendingPatch.ShowMaintenanceMessagesTooltip".Translate());
-                },
+                null,
                 FixErrorTraceCatalog.TakeFromMending, FixErrorTraceCatalog.TakeFromMendingTipId,
                 leadingSpacer: !firstHeaderOnTab,
                 researchLink: FeatureResearchLinkCatalog.TakeFromMending,
@@ -1654,12 +1739,7 @@ namespace HSK.KebabTweaks
                 "KebabTweaks.Patch.CatFloorSleep.Tooltip".Translate(),
                 SupersededStandaloneMods.CatFloorSleep,
                 ref EnableCatFloorSleep, AppliedCatFloorSleep, true, false, ResetCatFloorSleep,
-                () =>
-                {
-                    DrawSettingsEnableLoggingCheckboxRow(listing, "CatFloorSleepPatch.EnableLogging".Translate(),
-                        () => CatFloorSleepEnableLogging, v => CatFloorSleepEnableLogging = v,
-                        "CatFloorSleepPatch.EnableLoggingTooltip".Translate());
-                },
+                null,
                 FixErrorTraceCatalog.CatFloorSleep, FixErrorTraceCatalog.CatFloorSleepTipId,
                 availabilityId: FeatureAvailability.CatFloorSleep);
 
@@ -1668,12 +1748,7 @@ namespace HSK.KebabTweaks
                 "KebabTweaks.Patch.TradeCaravanLordFix.Tooltip".Translate(),
                 SupersededStandaloneMods.TradeCaravanLordFix,
                 ref EnableTradeCaravanLordFix, AppliedTradeCaravanLordFix, true, false, ResetTradeCaravanLordFix,
-                () =>
-                {
-                    DrawSettingsEnableLoggingCheckboxRow(listing, "TradeCaravanLordFixPatch.EnableLogging".Translate(),
-                        () => TradeCaravanLordEnableLogging, v => TradeCaravanLordEnableLogging = v,
-                        "TradeCaravanLordFixPatch.EnableLoggingTooltip".Translate());
-                },
+                null,
                 FixErrorTraceCatalog.TradeCaravanLordFix, FixErrorTraceCatalog.TradeCaravanLordFixTipId,
                 availabilityId: FeatureAvailability.TradeCaravan);
 
@@ -1683,13 +1758,7 @@ namespace HSK.KebabTweaks
                 null,
                 ref EnableCompressibleOverlapFix, AppliedCompressibleOverlapFix, true, false,
                 ResetCompressibleOverlapFix,
-                () =>
-                {
-                    DrawSettingsEnableLoggingCheckboxRow(listing,
-                        "KebabTweaks.Patch.CompressibleOverlapFix.EnableLogging".Translate(),
-                        () => CompressibleOverlapFixEnableLogging, v => CompressibleOverlapFixEnableLogging = v,
-                        "KebabTweaks.Patch.CompressibleOverlapFix.EnableLoggingTooltip".Translate());
-                },
+                null,
                 FixErrorTraceCatalog.CompressibleOverlapFix, FixErrorTraceCatalog.CompressibleOverlapFixTipId,
                 researchLink: FeatureResearchLinkCatalog.CompressibleOverlapFix,
                 availabilityId: FeatureAvailability.Compressible);
@@ -2040,6 +2109,13 @@ namespace HSK.KebabTweaks
             {
                 DrawThickRoofRepairFixPatchBlock(listing, fullWidth, leftover: false);
             }
+
+            DrawPrisonerCaravanWeaponFixPatchBlock(listing, fullWidth);
+            DrawFishingBaitPickupFixPatchBlock(listing, fullWidth);
+            DrawLocksPetDoorFixPatchBlock(listing, fullWidth);
+            DrawFormingCaravanDoorFixPatchBlock(listing, fullWidth);
+            DrawCellDoorFixPatchBlock(listing, fullWidth);
+            DrawDevToolbarIconFixPatchBlock(listing, fullWidth);
 
             if (HasAnyObsoleteLeftover())
             {
@@ -2623,12 +2699,7 @@ namespace HSK.KebabTweaks
                 SupersededStandaloneMods.CatCrazyTime,
                 ref EnableCatCrazyTime, AppliedCatCrazyTime,
                 !leftover, false, ResetCatCrazyTime,
-                () =>
-                {
-                    DrawSettingsEnableLoggingCheckboxRow(listing, "CatCrazyTimePatch.EnableLogging".Translate(),
-                        () => CatCrazyTimeEnableLogging, v => CatCrazyTimeEnableLogging = v,
-                        "CatCrazyTimePatch.EnableLoggingTooltip".Translate());
-                },
+                null,
                 FixErrorTraceCatalog.CatCrazyTime, FixErrorTraceCatalog.CatCrazyTimeTipId,
                 leadingSpacer: leadingSpacer,
                 interactive: leftover ? EnableObsoleteFixes : true,
@@ -2745,12 +2816,6 @@ namespace HSK.KebabTweaks
                 !leftover, false, ResetUfFillExtraIngredientsFix,
                 () =>
                 {
-                    DrawSettingsEnableLoggingCheckboxRow(listing,
-                        "KebabTweaks.Patch.UfFillExtraIngredientsFix.EnableLogging".Translate(),
-                        () => UfFillExtraIngredientsFixEnableLogging,
-                        v => UfFillExtraIngredientsFixEnableLogging = v,
-                        "KebabTweaks.Patch.UfFillExtraIngredientsFix.EnableLoggingTooltip".Translate());
-                    DrawSettingsRowSeparator(listing, fullWidth);
                     DrawSettingsCheckboxRow(listing,
                         "KebabTweaks.Patch.UfFillExtraIngredientsFix.CapPickup".Translate(),
                         ref EnableUfFillCapPickupToBillCount, true,
@@ -2870,6 +2935,7 @@ namespace HSK.KebabTweaks
                 !leftover, false, ResetHandlerFoodDropFix,
                 null,
                 interactive: leftover ? EnableObsoleteFixes : true,
+                researchLink: FeatureResearchLinkCatalog.HandlerFoodDropFix,
                 relevancePercent: leftover ? ObsoleteFixRelevancePercent : (int?)null,
                 availabilityId: FeatureAvailability.HandlerFoodDrop);
         }
@@ -2940,6 +3006,80 @@ namespace HSK.KebabTweaks
                 interactive: leftover ? EnableObsoleteFixes : true,
                 relevancePercent: leftover ? ObsoleteFixRelevancePercent : (int?)null,
                 availabilityId: FeatureAvailability.ThickRoofRepair);
+        }
+
+        private void DrawPrisonerCaravanWeaponFixPatchBlock(Listing_Standard listing, float fullWidth)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.PrisonerCaravanWeaponFix".Translate(),
+                "KebabTweaks.Patch.PrisonerCaravanWeaponFix.Tooltip".Translate(),
+                null,
+                ref EnablePrisonerCaravanWeaponFix, AppliedPrisonerCaravanWeaponFix,
+                true, false, ResetPrisonerCaravanWeaponFix,
+                null,
+                researchLink: FeatureResearchLinkCatalog.PrisonerCaravanWeaponFix,
+                availabilityId: FeatureAvailability.PrisonerCaravanWeapon);
+        }
+
+        private void DrawFishingBaitPickupFixPatchBlock(Listing_Standard listing, float fullWidth)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.FishingBaitPickupFix".Translate(),
+                "KebabTweaks.Patch.FishingBaitPickupFix.Tooltip".Translate(),
+                null,
+                ref EnableFishingBaitPickupFix, AppliedFishingBaitPickupFix,
+                true, false, ResetFishingBaitPickupFix,
+                null,
+                researchLink: FeatureResearchLinkCatalog.FishingBaitPickupFix,
+                availabilityId: FeatureAvailability.FishingBaitPickup);
+        }
+
+        private void DrawLocksPetDoorFixPatchBlock(Listing_Standard listing, float fullWidth)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.LocksPetDoorFix".Translate(),
+                "KebabTweaks.Patch.LocksPetDoorFix.Tooltip".Translate(),
+                null,
+                ref EnableLocksPetDoorFix, AppliedLocksPetDoorFix,
+                true, false, ResetLocksPetDoorFix,
+                null,
+                availabilityId: FeatureAvailability.LocksPetDoor);
+        }
+
+        private void DrawFormingCaravanDoorFixPatchBlock(Listing_Standard listing, float fullWidth)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.FormingCaravanDoorFix".Translate(),
+                "KebabTweaks.Patch.FormingCaravanDoorFix.Tooltip".Translate(),
+                null,
+                ref EnableFormingCaravanDoorFix, AppliedFormingCaravanDoorFix,
+                true, false, ResetFormingCaravanDoorFix,
+                null,
+                availabilityId: FeatureAvailability.FormingCaravanDoor);
+        }
+
+        private void DrawCellDoorFixPatchBlock(Listing_Standard listing, float fullWidth)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CellDoorFix".Translate(),
+                "KebabTweaks.Patch.CellDoorFix.Tooltip".Translate(),
+                null,
+                ref EnableCellDoorFix, AppliedCellDoorFix,
+                true, false, ResetCellDoorFix,
+                null,
+                availabilityId: FeatureAvailability.CellDoor);
+        }
+
+        private void DrawDevToolbarIconFixPatchBlock(Listing_Standard listing, float fullWidth)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.DevToolbarIconFix".Translate(),
+                "KebabTweaks.Patch.DevToolbarIconFix.Tooltip".Translate(),
+                null,
+                ref EnableDevToolbarIconFix, AppliedDevToolbarIconFix,
+                true, false, ResetDevToolbarIconFix,
+                null,
+                availabilityId: FeatureAvailability.DevToolbar);
         }
 
         private void DrawBurnWeaponBillFixPatchBlock(
@@ -4604,6 +4744,12 @@ namespace HSK.KebabTweaks
             ResetSkyfallerOpenLandingRoofFix();
             ResetLoggingWoodLeaveFix();
             ResetThickRoofRepairFix();
+            ResetPrisonerCaravanWeaponFix();
+            ResetFishingBaitPickupFix();
+            ResetLocksPetDoorFix();
+            ResetFormingCaravanDoorFix();
+            ResetCellDoorFix();
+            ResetDevToolbarIconFix();
             Write();
         }
 
@@ -4682,13 +4828,11 @@ namespace HSK.KebabTweaks
         private static void ResetCatCrazyTime()
         {
             EnableCatCrazyTime = !FixSymptomProbe.IsCatCrazyTimeLeftover();
-            CatCrazyTimeEnableLogging = false;
         }
 
         private static void ResetCatFloorSleep()
         {
             EnableCatFloorSleep = true;
-            CatFloorSleepEnableLogging = false;
         }
 
         private static void ResetCeRunForCoverDestFix()
@@ -4748,7 +4892,6 @@ namespace HSK.KebabTweaks
             LowTpsEnableLogging = false;
             LowTpsColonistsOnly = false;
             LowTpsSkipWhenPaused = false;
-            LowTpsLogStartupMessage = false;
             LowTpsThreshold = DefaultLowTpsThreshold;
             LowTpsLogCooldownSeconds = DefaultLowTpsLogCooldownSeconds;
             LowTpsThreshold_Buffer = null;
@@ -4805,14 +4948,11 @@ namespace HSK.KebabTweaks
         private static void ResetTakeFromMending()
         {
             EnableTakeFromMending = true;
-            TakeFromMendingEnableLogging = false;
-            TakeFromMendingShowMaintenanceMessages = false;
         }
 
         private static void ResetTradeCaravanLordFix()
         {
             EnableTradeCaravanLordFix = true;
-            TradeCaravanLordEnableLogging = false;
         }
 
         private static void ResetTraderCaravanStayFix()
@@ -4828,7 +4968,6 @@ namespace HSK.KebabTweaks
         private static void ResetCompressibleOverlapFix()
         {
             EnableCompressibleOverlapFix = true;
-            CompressibleOverlapFixEnableLogging = false;
         }
 
         private static void ResetApparelPolicyLoadFix()
@@ -4974,11 +5113,6 @@ namespace HSK.KebabTweaks
         {
             DoNotResetObsoleteFixesOnReload = false;
             ResetObsoleteFixToggles();
-            if (FixSymptomProbe.IsCatCrazyTimeLeftover())
-            {
-                CatCrazyTimeEnableLogging = false;
-            }
-
             if (FixSymptomProbe.IsCraftStuffFixLeftover())
             {
                 ResetDominantIngredientStuffFix();
@@ -5452,7 +5586,6 @@ namespace HSK.KebabTweaks
         {
             EnableUfFillExtraIngredientsFix = !FixSymptomProbe.IsUfFillFixLeftover();
             EnableUfFillCapPickupToBillCount = true;
-            UfFillExtraIngredientsFixEnableLogging = false;
         }
 
         private static void ResetBurnWeaponBillFix()
@@ -5561,6 +5694,36 @@ namespace HSK.KebabTweaks
         private static void ResetThickRoofRepairFix()
         {
             EnableThickRoofRepairFix = !FixSymptomProbe.IsThickRoofRepairFixLeftover();
+        }
+
+        private static void ResetPrisonerCaravanWeaponFix()
+        {
+            EnablePrisonerCaravanWeaponFix = true;
+        }
+
+        private static void ResetFishingBaitPickupFix()
+        {
+            EnableFishingBaitPickupFix = true;
+        }
+
+        private static void ResetLocksPetDoorFix()
+        {
+            EnableLocksPetDoorFix = true;
+        }
+
+        private static void ResetFormingCaravanDoorFix()
+        {
+            EnableFormingCaravanDoorFix = true;
+        }
+
+        private static void ResetCellDoorFix()
+        {
+            EnableCellDoorFix = true;
+        }
+
+        private static void ResetDevToolbarIconFix()
+        {
+            EnableDevToolbarIconFix = true;
         }
 
         public override void ExposeData()
@@ -5683,8 +5846,6 @@ namespace HSK.KebabTweaks
                 defaultValue: true);
             Scribe_Values.Look(ref EnableUfFillCapPickupToBillCount, "EnableUfFillCapPickupToBillCount",
                 defaultValue: true);
-            Scribe_Values.Look(ref UfFillExtraIngredientsFixEnableLogging,
-                "UfFillExtraIngredientsFixEnableLogging", defaultValue: false);
             Scribe_Values.Look(ref EnableBurnWeaponBillFix, "EnableBurnWeaponBillFix",
                 defaultValue: false);
             Scribe_Values.Look(ref EnableBreachAxeWorkAmountFix, "EnableBreachAxeWorkAmountFix",
@@ -5727,21 +5888,24 @@ namespace HSK.KebabTweaks
                 !FixSymptomProbe.IsLoggingWoodLeaveFixLeftover());
             Scribe_Values.Look(ref EnableThickRoofRepairFix, "EnableThickRoofRepairFix",
                 !FixSymptomProbe.IsThickRoofRepairFixLeftover());
+            Scribe_Values.Look(ref EnablePrisonerCaravanWeaponFix, "EnablePrisonerCaravanWeaponFix",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableFishingBaitPickupFix, "EnableFishingBaitPickupFix",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableLocksPetDoorFix, "EnableLocksPetDoorFix",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableFormingCaravanDoorFix, "EnableFormingCaravanDoorFix",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableCellDoorFix, "EnableCellDoorFix",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableDevToolbarIconFix, "EnableDevToolbarIconFix",
+                defaultValue: true);
 
-            Scribe_Values.Look(ref CatCrazyTimeEnableLogging, "CatCrazyTimeEnableLogging", defaultValue: false);
-            Scribe_Values.Look(ref CatFloorSleepEnableLogging, "CatFloorSleepEnableLogging", defaultValue: false);
             Scribe_Values.Look(ref GrowerCutTreesEnableLogging, "GrowerCutTreesEnableLogging", defaultValue: false);
-            Scribe_Values.Look(ref TakeFromMendingEnableLogging, "TakeFromMendingEnableLogging", defaultValue: false);
-            Scribe_Values.Look(ref TakeFromMendingShowMaintenanceMessages, "TakeFromMendingShowMaintenanceMessages",
-                defaultValue: false);
-            Scribe_Values.Look(ref TradeCaravanLordEnableLogging, "TradeCaravanLordEnableLogging", defaultValue: false);
-            Scribe_Values.Look(ref CompressibleOverlapFixEnableLogging, "CompressibleOverlapFixEnableLogging",
-                defaultValue: false);
 
             Scribe_Values.Look(ref LowTpsEnableLogging, "LowTpsEnableLogging", defaultValue: false);
             Scribe_Values.Look(ref LowTpsColonistsOnly, "LowTpsColonistsOnly", defaultValue: false);
             Scribe_Values.Look(ref LowTpsSkipWhenPaused, "LowTpsSkipWhenPaused", defaultValue: false);
-            Scribe_Values.Look(ref LowTpsLogStartupMessage, "LowTpsLogStartupMessage", defaultValue: false);
             Scribe_Values.Look(ref LowTpsThreshold, "LowTpsThreshold", defaultValue: DefaultLowTpsThreshold);
             Scribe_Values.Look(ref LowTpsLogCooldownSeconds, "LowTpsLogCooldownSeconds",
                 defaultValue: DefaultLowTpsLogCooldownSeconds);

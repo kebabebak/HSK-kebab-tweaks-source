@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Text;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -29,10 +28,6 @@ namespace HSK.KebabTweaks
     /// GetTraderCaravanRole/FindTrader. When a kind.trader pawn is present, strip leftover stamps
     /// from non-trader-kind escorts only - never from the sole stamped trader and never Carrier/Chattel.
     ///
-    /// Verbose logging (mod settings): dump GenerateTrader makers, GeneratePawn KindDef before/after,
-    /// set_KindDef mutations, CreateGraph lord composition, ChangeKind, and periodic FindTrader-null
-    /// lord dumps - for diagnosing missing Tribal_Trader / wrong combat kind with wantsToTradeWithColony.
-    ///
     /// Проблема: vanilla LordJob_TradeWithColony.CreateGraph сохраняет FindTrader(lord) в замыкании
     /// Trigger_Custom и читает trader.mindState.traderDismissed без null-check. Если FindTrader был
     /// null при CreateGraph (или ссылка потерялась при load), LordTick каждый тик кидает
@@ -49,19 +44,15 @@ namespace HSK.KebabTweaks
     /// штампы GenerateTrader (wantsToTradeWithColony + traderKind) - считать его Trader для
     /// GetTraderCaravanRole/FindTrader. Если kind.trader в lord есть - снимать leftover-штампы
     /// только с escorts без kind.trader; единственного stamped-торговца и Carrier/Chattel не трогать.
-    ///
-    /// Подробный лог (настройки мода): GenerateTrader makers, KindDef до/после GeneratePawn,
-    /// мутации set_KindDef, состав lord в CreateGraph, ChangeKind и периодические дампы lord без
-    /// FindTrader - для диагностики отсутствия Tribal_Trader / боевого kind с wantsToTradeWithColony.
     /// </summary>
     public static class TradeCaravanLordFixFeatures
     {
         /// <summary>
         /// Registers dismiss-trigger null guard, orphan cleanup, narrow FindTrader role fix,
-        /// leftover trader-stamp hygiene, and diagnostic hooks.
+        /// and leftover trader-stamp hygiene.
         ///
-        /// Подключает null-guard dismiss-trigger, cleanup orphan-lord, узкий FindTrader role-fix,
-        /// гигиену leftover trader-штампов и диагностические хуки.
+        /// Подключает null-guard dismiss-trigger, cleanup orphan-lord, узкий FindTrader role-fix
+        /// и гигиену leftover trader-штампов.
         /// </summary>
         public static void Apply(Harmony harmony)
         {
@@ -127,18 +118,8 @@ namespace HSK.KebabTweaks
                             nameof(LordJob_TradeWithColony_CreateGraph_Fix.Postfix)));
                 }
 
-                try
-                {
-                    TradeDiagPatches.Apply(harmony);
-                }
-                catch (Exception diagEx)
-                {
-                    Log.Error("[TradeCaravanLordFixPatch] Diagnostic patches failed (fix still active): " + diagEx);
-                }
-
                 Log.Message(
-                    $"[TradeCaravanLordFixPatch] Loaded (verbose logging " +
-                    $"{(KebabTweaksSettings.TradeCaravanLordEnableLogging ? "ON" : "OFF")}). " +
+                    "[TradeCaravanLordFixPatch] Loaded. " +
                     "Null-safe dismiss; empty orphan cleanup; narrow Guard→Trader role when no " +
                     "kind.trader in lord; leftover stamp hygiene when kind.trader present.");
             }
@@ -298,8 +279,6 @@ namespace HSK.KebabTweaks
                 if (trader.mindState.traderDismissed)
                 {
                     __result = true;
-                    TradeCaravanLordFixPatchLog.Message(
-                        $"[TradeCaravanLordFixPatch] Dismiss trigger: trader {trader.LabelShort} flagged.");
                     return false;
                 }
 
@@ -307,9 +286,6 @@ namespace HSK.KebabTweaks
                 if (AnyOwnedPawnTraderDismissed(__instance, out Pawn dismissed))
                 {
                     __result = true;
-                    TradeCaravanLordFixPatchLog.Message(
-                        $"[TradeCaravanLordFixPatch] Dismiss trigger: owned pawn {dismissed.LabelShort} " +
-                        "flagged (not FindTrader role).");
                     return false;
                 }
 
@@ -320,13 +296,9 @@ namespace HSK.KebabTweaks
             if (AnyOwnedPawnTraderDismissed(__instance, out Pawn flagged))
             {
                 __result = true;
-                TradeCaravanLordFixPatchLog.Message(
-                    $"[TradeCaravanLordFixPatch] Dismiss trigger: owned pawn {flagged.LabelShort} " +
-                    "flagged while FindTrader unavailable.");
                 return false;
             }
 
-            TradeDiag.NoteMissingFindTraderOnDismissTick(GetLord(__instance));
             __result = false;
             return false;
         }
@@ -348,8 +320,6 @@ namespace HSK.KebabTweaks
             if (IsUsableTrader(found))
             {
                 TraderField?.SetValue(displayClass, found);
-                TradeCaravanLordFixPatchLog.Message(
-                    $"[TradeCaravanLordFixPatch] Rebound dismiss-trigger trader → {found.LabelShort}.");
                 return found;
             }
 
@@ -571,9 +541,6 @@ namespace HSK.KebabTweaks
                 }
 
                 ClearTraderStamps(pawn);
-                TradeCaravanLordFixPatchLog.Message(
-                    $"[TradeCaravanLordFixPatch] Cleared leftover trader stamps on escort " +
-                    $"{pawn.LabelShort}/{pawn.ThingID} (kind.trader already in lord).");
             }
         }
 
@@ -605,8 +572,6 @@ namespace HSK.KebabTweaks
     /// </summary>
     internal static class GetTraderCaravanRole_Patch
     {
-        private static readonly HashSet<int> LoggedElevateThingIds = new HashSet<int>();
-
         public static void Postfix(Pawn p, ref TraderCaravanRole __result)
         {
             if (!KebabTweaksSettings.EnableTradeCaravanLordFix)
@@ -620,17 +585,6 @@ namespace HSK.KebabTweaks
             }
 
             __result = TraderCaravanRole.Trader;
-
-            // Role is queried every tick; log once per pawn id when verbose logging is on.
-            if (KebabTweaksSettings.TradeCaravanLordEnableLogging &&
-                p != null &&
-                LoggedElevateThingIds.Add(p.thingIDNumber))
-            {
-                TradeCaravanLordFixPatchLog.Message(
-                    $"[TradeCaravanLordFixPatch] Elevated Guard→Trader for FindTrader: " +
-                    $"{p.LabelShort}/{p.ThingID} kind={p.kindDef?.defName} " +
-                    "(no kind.trader in lord; full trader stamps present).");
-            }
         }
     }
 
@@ -657,11 +611,11 @@ namespace HSK.KebabTweaks
     /// <summary>
     /// Prefix on LordManager.LordManagerTick: removes only empty orphan LordJob_TradeWithColony
     /// lords. Must not RemoveLord when FindTrader is null but ownedPawns remain. Also leftover
-    /// trader-stamp hygiene and periodic FindTrader-null diagnostic dumps.
+    /// trader-stamp hygiene.
     ///
     /// Prefix на LordManager.LordManagerTick: удаляет только пустые orphan LordJob_TradeWithColony.
     /// Нельзя RemoveLord при FindTrader == null, если ownedPawns ещё не пуст. Также гигиена
-    /// leftover trader-штампов и периодические диагностические дампы FindTrader==null.
+    /// leftover trader-штампов.
     /// </summary>
     [HarmonyPatch(typeof(LordManager), nameof(LordManager.LordManagerTick))]
     [HarmonyPriority(Priority.First)]
@@ -686,639 +640,10 @@ namespace HSK.KebabTweaks
                 if (!lord.ownedPawns.NullOrEmpty())
                 {
                     TradeLordRoleFix.ClearLeftoverTraderStamps(lord);
-                    TradeDiag.MaybeDumpTradeLordMissingTrader(lord);
                     continue;
                 }
 
-                TradeCaravanLordFixPatchLog.Message(
-                    $"[TradeCaravanLordFixPatch] Removing empty orphan trade lord on {lord.Map}.");
                 lord.lordManager?.RemoveLord(lord);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Registers diagnostic Harmony patches used only for Player.log diagnostic output.
-    ///
-    /// Регистрирует диагностические Harmony-патчи для вывода в Player.log.
-    /// </summary>
-    internal static class TradeDiagPatches
-    {
-        public static void Apply(Harmony harmony)
-        {
-            // GenerateTrader is private on PawnGroupKindWorker_Trader.
-            MethodBase generateTrader = AccessTools.Method(typeof(PawnGroupKindWorker_Trader), "GenerateTrader");
-            if (generateTrader != null)
-            {
-                harmony.Patch(
-                    generateTrader,
-                    prefix: new HarmonyMethod(typeof(Diag_GenerateTrader), nameof(Diag_GenerateTrader.Prefix)),
-                    postfix: new HarmonyMethod(typeof(Diag_GenerateTrader), nameof(Diag_GenerateTrader.Postfix)));
-            }
-            else
-            {
-                Log.Warning("[TradeCaravanLordFixPatch] GenerateTrader not found; trader-spawn diag skipped.");
-            }
-
-            harmony.Patch(
-                AccessTools.Method(
-                    typeof(PawnGenerator),
-                    nameof(PawnGenerator.GeneratePawn),
-                    new[] { typeof(PawnGenerationRequest) }),
-                prefix: new HarmonyMethod(typeof(Diag_GeneratePawn), nameof(Diag_GeneratePawn.Prefix)),
-                postfix: new HarmonyMethod(typeof(Diag_GeneratePawn), nameof(Diag_GeneratePawn.Postfix)));
-
-            MethodBase setKind = AccessTools.PropertySetter(typeof(PawnGenerationRequest), nameof(PawnGenerationRequest.KindDef));
-            if (setKind != null)
-            {
-                harmony.Patch(
-                    setKind,
-                    prefix: new HarmonyMethod(typeof(Diag_SetKindDef), nameof(Diag_SetKindDef.Prefix)));
-            }
-
-            harmony.Patch(
-                AccessTools.Method(typeof(LordJob_TradeWithColony), nameof(LordJob_TradeWithColony.CreateGraph)),
-                postfix: new HarmonyMethod(typeof(Diag_CreateGraph), nameof(Diag_CreateGraph.Postfix)));
-
-            harmony.Patch(
-                AccessTools.Method(typeof(Pawn), nameof(Pawn.ChangeKind)),
-                prefix: new HarmonyMethod(typeof(Diag_ChangeKind), nameof(Diag_ChangeKind.Prefix)));
-
-            TradeCaravanLordFixPatchLog.Message("[TradeCaravanLordFixPatch] Diagnostic patches registered.");
-        }
-    }
-
-    /// <summary>
-    /// Logs PawnGroupMaker traders/carriers/guards and the spawned trader pawn from GenerateTrader.
-    ///
-    /// Логирует traders/carriers/guards PawnGroupMaker и пешку торговца из GenerateTrader.
-    /// </summary>
-    internal static class Diag_GenerateTrader
-    {
-        // Vanilla parameter names: parms, groupMaker, traderKind (Harmony binds by name).
-        public static void Prefix(PawnGroupMakerParms parms, PawnGroupMaker groupMaker, TraderKindDef traderKind)
-        {
-            TradeDiag.EnterGenerateTrader();
-            if (!KebabTweaksSettings.EnableTradeCaravanLordFix || !KebabTweaksSettings.TradeCaravanLordEnableLogging)
-            {
-                return;
-            }
-
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine("[TradeCaravanLordFixPatch] GenerateTrader BEGIN");
-            sb.AppendLine(TradeDiag.FormatParms(parms, traderKind));
-            sb.AppendLine(TradeDiag.FormatMaker(groupMaker));
-            if (parms?.faction?.def != null)
-            {
-                sb.AppendLine(TradeDiag.FormatFactionTraderMakers(parms.faction.def));
-            }
-
-            TradeCaravanLordFixPatchLog.Message(sb.ToString().TrimEnd());
-        }
-
-        public static void Postfix(Pawn __result)
-        {
-            try
-            {
-                if (KebabTweaksSettings.EnableTradeCaravanLordFix &&
-                    KebabTweaksSettings.TradeCaravanLordEnableLogging)
-                {
-                    TradeCaravanLordFixPatchLog.Message(
-                        "[TradeCaravanLordFixPatch] GenerateTrader END → " + TradeDiag.FormatPawn(__result));
-                }
-            }
-            finally
-            {
-                TradeDiag.ExitGenerateTrader();
-            }
-        }
-    }
-
-    /// <summary>
-    /// Logs KindDef before/after GeneratePawn when generating a trader kind or inside GenerateTrader.
-    ///
-    /// Логирует KindDef до/после GeneratePawn для trader-kind или внутри GenerateTrader.
-    /// </summary>
-    internal static class Diag_GeneratePawn
-    {
-        public static void Prefix(ref PawnGenerationRequest request, ref PawnKindDef __state)
-        {
-            __state = null;
-            if (!KebabTweaksSettings.EnableTradeCaravanLordFix || !KebabTweaksSettings.TradeCaravanLordEnableLogging)
-            {
-                return;
-            }
-
-            PawnKindDef kind = request.KindDef;
-            if (!TradeDiag.ShouldTrackGeneratePawn(kind))
-            {
-                return;
-            }
-
-            __state = kind;
-            TradeDiag.EnterGeneratePawn(kind);
-            TradeCaravanLordFixPatchLog.Message(
-                "[TradeCaravanLordFixPatch] GeneratePawn BEGIN " +
-                $"kind={TradeDiag.FormatKind(kind)} faction={request.Faction?.Name ?? "null"} " +
-                $"context={request.Context} colonist={request.Faction?.IsPlayer.ToString() ?? "?"} " +
-                $"forcedXeno={request.ForcedXenotype?.defName ?? "null"} " +
-                $"inGenerateTrader={TradeDiag.InGenerateTrader}");
-        }
-
-        public static void Postfix(PawnGenerationRequest request, Pawn __result, PawnKindDef __state)
-        {
-            if (__state == null)
-            {
-                return;
-            }
-
-            PawnKindDef requestNow = request.KindDef;
-            PawnKindDef resultKind = __result?.kindDef;
-            bool requestMutated = requestNow != __state;
-            bool resultDiffers = resultKind != null && resultKind != __state;
-
-            StringBuilder sb = new StringBuilder();
-            sb.Append("[TradeCaravanLordFixPatch] GeneratePawn END ");
-            sb.Append($"requestBefore={TradeDiag.FormatKind(__state)} ");
-            sb.Append($"requestAfter={TradeDiag.FormatKind(requestNow)} ");
-            sb.Append($"result={TradeDiag.FormatPawn(__result)}");
-            if (requestMutated || resultDiffers)
-            {
-                sb.Append(" *** KIND MISMATCH / MUTATION ***");
-            }
-
-            TradeCaravanLordFixPatchLog.Message(sb.ToString());
-            TradeDiag.ExitGeneratePawn();
-        }
-    }
-
-    /// <summary>
-    /// Logs every KindDef rewrite on PawnGenerationRequest while a tracked GeneratePawn is running.
-    ///
-    /// Логирует каждую перезапись KindDef на PawnGenerationRequest во время tracked GeneratePawn.
-    /// </summary>
-    internal static class Diag_SetKindDef
-    {
-        public static void Prefix(PawnGenerationRequest __instance, PawnKindDef value)
-        {
-            if (!KebabTweaksSettings.EnableTradeCaravanLordFix
-                || !KebabTweaksSettings.TradeCaravanLordEnableLogging
-                || !TradeDiag.InGeneratePawn)
-            {
-                return;
-            }
-
-            PawnKindDef before = __instance.KindDef;
-            if (before == value)
-            {
-                return;
-            }
-
-            TradeCaravanLordFixPatchLog.Message(
-                "[TradeCaravanLordFixPatch] set_KindDef " +
-                $"{TradeDiag.FormatKind(before)} → {TradeDiag.FormatKind(value)} " +
-                $"(inGenerateTrader={TradeDiag.InGenerateTrader}) " +
-                $"stack={TradeDiag.TrimStack(Environment.StackTrace)}");
-        }
-    }
-
-    /// <summary>
-    /// Dumps FindTrader + full owned pawn table right after CreateGraph builds the lord state graph.
-    ///
-    /// Дамп FindTrader и таблицы owned-пешек сразу после CreateGraph.
-    /// </summary>
-    internal static class Diag_CreateGraph
-    {
-        public static void Postfix(LordJob_TradeWithColony __instance)
-        {
-            if (!KebabTweaksSettings.EnableTradeCaravanLordFix || !KebabTweaksSettings.TradeCaravanLordEnableLogging)
-            {
-                return;
-            }
-
-            Lord lord = __instance?.lord;
-            TradeCaravanLordFixPatchLog.Message(
-                "[TradeCaravanLordFixPatch] CreateGraph DONE\n" + TradeDiag.FormatTradeLord(lord));
-        }
-    }
-
-    /// <summary>
-    /// Logs Pawn.ChangeKind attempts (HAR often blocks humanlike→humanlike ChangeKind).
-    ///
-    /// Логирует попытки Pawn.ChangeKind (HAR часто блокирует humanlike→humanlike).
-    /// </summary>
-    internal static class Diag_ChangeKind
-    {
-        public static void Prefix(Pawn __instance, PawnKindDef newKindDef)
-        {
-            if (!KebabTweaksSettings.EnableTradeCaravanLordFix || !KebabTweaksSettings.TradeCaravanLordEnableLogging)
-            {
-                return;
-            }
-
-            PawnKindDef before = __instance?.kindDef;
-            bool relevant =
-                TradeDiag.InGenerateTrader ||
-                TradeDiag.KindLooksTraderRelated(before) ||
-                TradeDiag.KindLooksTraderRelated(newKindDef) ||
-                (__instance?.mindState != null && __instance.mindState.wantsToTradeWithColony);
-
-            if (!relevant)
-            {
-                return;
-            }
-
-            TradeCaravanLordFixPatchLog.Message(
-                "[TradeCaravanLordFixPatch] ChangeKind " +
-                $"{__instance?.LabelShortCap ?? "null"} " +
-                $"{TradeDiag.FormatKind(before)} → {TradeDiag.FormatKind(newKindDef)} " +
-                $"stack={TradeDiag.TrimStack(Environment.StackTrace)}");
-        }
-    }
-
-    /// <summary>
-    /// Shared formatting and rate-limited dumps for trade-caravan diagnostics.
-    ///
-    /// Общие форматтеры и rate-limited дампы диагностики торговых караванов.
-    /// </summary>
-    internal static class TradeDiag
-    {
-        private const int MissingTraderDumpIntervalTicks = 2500;
-
-        [ThreadStatic]
-        private static int generateTraderDepth;
-
-        [ThreadStatic]
-        private static int generatePawnDepth;
-
-        private static readonly HashSet<int> DumpedMissingFindTraderLords = new HashSet<int>();
-        private static readonly Dictionary<int, int> LastMissingDumpTickByLord = new Dictionary<int, int>();
-
-        private static FieldInfo alienOriginalKindField;
-        private static bool alienOriginalKindResolved;
-
-        public static bool InGenerateTrader => generateTraderDepth > 0;
-        public static bool InGeneratePawn => generatePawnDepth > 0;
-
-        public static void EnterGenerateTrader() => generateTraderDepth++;
-        public static void ExitGenerateTrader()
-        {
-            if (generateTraderDepth > 0)
-            {
-                generateTraderDepth--;
-            }
-        }
-
-        public static void EnterGeneratePawn(PawnKindDef _) => generatePawnDepth++;
-        public static void ExitGeneratePawn()
-        {
-            if (generatePawnDepth > 0)
-            {
-                generatePawnDepth--;
-            }
-        }
-
-        public static bool ShouldTrackGeneratePawn(PawnKindDef kind)
-        {
-            return InGenerateTrader || KindLooksTraderRelated(kind);
-        }
-
-        public static bool KindLooksTraderRelated(PawnKindDef kind)
-        {
-            if (kind == null)
-            {
-                return false;
-            }
-
-            if (kind.trader)
-            {
-                return true;
-            }
-
-            string name = kind.defName ?? string.Empty;
-            return name.IndexOf("Trader", StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
-        public static void NoteMissingFindTraderOnDismissTick(Lord lord)
-        {
-            MaybeDumpTradeLordMissingTrader(lord, forceFirst: true);
-        }
-
-        public static void MaybeDumpTradeLordMissingTrader(Lord lord, bool forceFirst = false)
-        {
-            if (!KebabTweaksSettings.EnableTradeCaravanLordFix
-                || !KebabTweaksSettings.TradeCaravanLordEnableLogging
-                || lord == null)
-            {
-                return;
-            }
-
-            if (lord.LordJob is not LordJob_TradeWithColony)
-            {
-                return;
-            }
-
-            if (lord.ownedPawns.NullOrEmpty())
-            {
-                return;
-            }
-
-            if (TraderCaravanUtility.FindTrader(lord) != null)
-            {
-                return;
-            }
-
-            int id = lord.GetUniqueLoadID().GetHashCode();
-            int now = Find.TickManager?.TicksGame ?? 0;
-            bool first = DumpedMissingFindTraderLords.Add(id);
-            if (!first && !forceFirst)
-            {
-                if (LastMissingDumpTickByLord.TryGetValue(id, out int last) &&
-                    now - last < MissingTraderDumpIntervalTicks)
-                {
-                    return;
-                }
-            }
-
-            LastMissingDumpTickByLord[id] = now;
-            TradeCaravanLordFixPatchLog.Message(
-                "[TradeCaravanLordFixPatch] Trade lord with FindTrader==null " +
-                $"(first={first} tick={now})\n{FormatTradeLord(lord)}");
-        }
-
-        public static string FormatTradeLord(Lord lord)
-        {
-            if (lord == null)
-            {
-                return "lord=null";
-            }
-
-            Pawn found = TraderCaravanUtility.FindTrader(lord);
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine($"lord={lord.GetUniqueLoadID()} map={lord.Map} job={lord.LordJob?.GetType().Name}");
-            sb.AppendLine($"FindTrader={(found == null ? "NULL" : FormatPawn(found))}");
-            sb.AppendLine($"ownedPawns={lord.ownedPawns?.Count ?? 0}");
-
-            List<Pawn> pawns = lord.ownedPawns;
-            if (pawns == null)
-            {
-                return sb.ToString().TrimEnd();
-            }
-
-            for (int i = 0; i < pawns.Count; i++)
-            {
-                sb.AppendLine($"  [{i}] {FormatPawn(pawns[i])}");
-            }
-
-            return sb.ToString().TrimEnd();
-        }
-
-        public static string FormatPawn(Pawn pawn)
-        {
-            if (pawn == null)
-            {
-                return "pawn=null";
-            }
-
-            PawnKindDef kind = pawn.kindDef;
-            var mind = pawn.mindState;
-            string traderKind = pawn.trader?.traderKind?.defName ?? "null";
-            TraderCaravanRole role = default;
-            string roleText = "n/a";
-            try
-            {
-                role = TraderCaravanUtility.GetTraderCaravanRole(pawn);
-                roleText = role.ToString();
-            }
-            catch (Exception ex)
-            {
-                roleText = "ERR:" + ex.GetType().Name;
-            }
-
-            bool wants = mind != null && mind.wantsToTradeWithColony;
-            bool dismissed = mind != null && mind.traderDismissed;
-            string original = TryAlienOriginalKind(pawn);
-
-            return
-                $"{pawn.LabelShortCap}/{pawn.ThingID} " +
-                $"kind={FormatKind(kind)} role={roleText} " +
-                $"wantsTrade={wants} dismissed={dismissed} traderKindDef={traderKind} " +
-                $"race={pawn.def?.defName ?? "null"} faction={pawn.Faction?.Name ?? "null"} " +
-                $"xenotype={pawn.genes?.Xenotype?.defName ?? "null"} " +
-                $"alienOriginalKind={original} " +
-                $"dead={pawn.Dead} destroyed={pawn.Destroyed} mindNull={mind == null}";
-        }
-
-        public static string FormatKind(PawnKindDef kind)
-        {
-            if (kind == null)
-            {
-                return "null";
-            }
-
-            return $"{kind.defName}(trader={kind.trader})";
-        }
-
-        public static string FormatParms(PawnGroupMakerParms parms, TraderKindDef traderKind)
-        {
-            if (parms == null)
-            {
-                return "parms=null";
-            }
-
-            return
-                $"faction={parms.faction?.Name ?? "null"}/{parms.faction?.def?.defName ?? "null"} " +
-                $"groupKind={parms.groupKind?.defName ?? "null"} " +
-                $"traderKind={traderKind?.defName ?? parms.traderKind?.defName ?? "null"} " +
-                $"points={parms.points} tile={parms.tile} ideo={parms.ideo?.name ?? "null"}";
-        }
-
-        public static string FormatMaker(PawnGroupMaker maker)
-        {
-            if (maker == null)
-            {
-                return "maker=null";
-            }
-
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine($"maker.kindDef={maker.kindDef}");
-            sb.AppendLine("  traders=" + FormatKindCountList(maker.traders));
-            sb.AppendLine("  carriers=" + FormatKindCountList(maker.carriers));
-            sb.AppendLine("  guards=" + FormatKindCountList(maker.guards));
-            sb.Append("  options=" + FormatKindCountList(maker.options));
-            return sb.ToString().TrimEnd();
-        }
-
-        public static string FormatFactionTraderMakers(FactionDef factionDef)
-        {
-            if (factionDef?.pawnGroupMakers == null)
-            {
-                return "faction.pawnGroupMakers=null";
-            }
-
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine($"factionDef={factionDef.defName} pawnGroupMakers:");
-            for (int i = 0; i < factionDef.pawnGroupMakers.Count; i++)
-            {
-                PawnGroupMaker maker = factionDef.pawnGroupMakers[i];
-                if (maker == null)
-                {
-                    continue;
-                }
-
-                bool traderish =
-                    maker.kindDef == PawnGroupKindDefOf.Trader ||
-                    (maker.traders != null && maker.traders.Count > 0);
-                if (!traderish)
-                {
-                    continue;
-                }
-
-                sb.AppendLine($"  [{i}] kindDef={maker.kindDef}");
-                sb.AppendLine("    traders=" + FormatKindCountList(maker.traders));
-                sb.AppendLine("    carriers=" + FormatKindCountList(maker.carriers));
-                sb.AppendLine("    guards=" + FormatKindCountList(maker.guards));
-                sb.AppendLine("    options=" + FormatKindCountList(maker.options));
-            }
-
-            return sb.ToString().TrimEnd();
-        }
-
-        public static string FormatKindCountList(List<PawnGenOption> list)
-        {
-            if (list == null || list.Count == 0)
-            {
-                return "(empty)";
-            }
-
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < list.Count; i++)
-            {
-                PawnGenOption opt = list[i];
-                if (i > 0)
-                {
-                    sb.Append(", ");
-                }
-
-                if (opt == null)
-                {
-                    sb.Append("null");
-                    continue;
-                }
-
-                sb.Append(FormatKind(opt.kind));
-                sb.Append('*');
-                sb.Append(opt.selectionWeight);
-            }
-
-            return sb.ToString();
-        }
-
-        public static string TrimStack(string stack)
-        {
-            if (string.IsNullOrEmpty(stack))
-            {
-                return "";
-            }
-
-            string[] lines = stack.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            int take = Math.Min(12, lines.Length);
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < take; i++)
-            {
-                string line = lines[i].Trim();
-                if (line.IndexOf("HarmonyLib", StringComparison.Ordinal) >= 0 ||
-                    line.IndexOf("TradeCaravanLordFixPatch", StringComparison.Ordinal) >= 0 ||
-                    line.IndexOf("System.Environment", StringComparison.Ordinal) >= 0)
-                {
-                    continue;
-                }
-
-                if (sb.Length > 0)
-                {
-                    sb.Append(" | ");
-                }
-
-                sb.Append(line);
-                if (sb.Length > 500)
-                {
-                    sb.Append(" …");
-                    break;
-                }
-            }
-
-            return sb.ToString();
-        }
-
-        private static string TryAlienOriginalKind(Pawn pawn)
-        {
-            if (pawn == null)
-            {
-                return "n/a";
-            }
-
-            try
-            {
-                ThingComp alien = null;
-                if (pawn.AllComps != null)
-                {
-                    for (int i = 0; i < pawn.AllComps.Count; i++)
-                    {
-                        ThingComp c = pawn.AllComps[i];
-                        if (c == null)
-                        {
-                            continue;
-                        }
-
-                        string tn = c.GetType().FullName ?? c.GetType().Name;
-                        if (tn.IndexOf("AlienComp", StringComparison.OrdinalIgnoreCase) >= 0)
-                        {
-                            alien = c;
-                            break;
-                        }
-                    }
-                }
-
-                if (alien == null)
-                {
-                    return "none";
-                }
-
-                if (!alienOriginalKindResolved)
-                {
-                    alienOriginalKindResolved = true;
-                    alienOriginalKindField =
-                        AccessTools.Field(alien.GetType(), "originalKindDef") ??
-                        AccessTools.Field(alien.GetType(), "OriginalKindDef");
-                }
-
-                if (alienOriginalKindField == null)
-                {
-                    return "comp-no-field";
-                }
-
-                object val = alienOriginalKindField.GetValue(alien);
-                return FormatKind(val as PawnKindDef);
-            }
-            catch (Exception ex)
-            {
-                return "ERR:" + ex.GetType().Name;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Writes Log.Message only when TradeCaravanLordEnableLogging is on.
-    ///
-    /// Пишет Log.Message только при включённом TradeCaravanLordEnableLogging.
-    /// </summary>
-    public static class TradeCaravanLordFixPatchLog
-    {
-        public static void Message(string text)
-        {
-            if (KebabTweaksSettings.TradeCaravanLordEnableLogging)
-            {
-                Log.Message(text);
             }
         }
     }

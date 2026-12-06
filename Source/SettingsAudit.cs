@@ -477,7 +477,6 @@ namespace HSK.KebabTweaks
             Bool(list, "low-tps:log", () => KebabTweaksSettings.LowTpsEnableLogging, false);
             Bool(list, "low-tps:colonists", () => KebabTweaksSettings.LowTpsColonistsOnly, false);
             Bool(list, "low-tps:paused", () => KebabTweaksSettings.LowTpsSkipWhenPaused, false);
-            Bool(list, "low-tps:startup", () => KebabTweaksSettings.LowTpsLogStartupMessage, false);
             Float(list, "low-tps:threshold", () => KebabTweaksSettings.LowTpsThreshold,
                 KebabTweaksSettings.DefaultLowTpsThreshold);
             Float(list, "low-tps:cooldown", () => KebabTweaksSettings.LowTpsLogCooldownSeconds,
@@ -527,18 +526,12 @@ namespace HSK.KebabTweaks
             Bool(list, "comp-ce:hold-fire", () => KebabTweaksSettings.CombatExtendedLeaveGunIgnoreHoldFire, false);
 
             Bool(list, "mending", () => KebabTweaksSettings.EnableTakeFromMending, true);
-            Bool(list, "mending:log", () => KebabTweaksSettings.TakeFromMendingEnableLogging, false);
-            Bool(list, "mending:msg", () => KebabTweaksSettings.TakeFromMendingShowMaintenanceMessages, false);
 
             Bool(list, "cat-crazy", () => KebabTweaksSettings.EnableCatCrazyTime,
                 () => !FixSymptomProbe.IsCatCrazyTimeLeftover());
-            Bool(list, "cat-crazy:log", () => KebabTweaksSettings.CatCrazyTimeEnableLogging, false);
             Bool(list, "cat-floor", () => KebabTweaksSettings.EnableCatFloorSleep, true);
-            Bool(list, "cat-floor:log", () => KebabTweaksSettings.CatFloorSleepEnableLogging, false);
             Bool(list, "trade-lord", () => KebabTweaksSettings.EnableTradeCaravanLordFix, true);
-            Bool(list, "trade-lord:log", () => KebabTweaksSettings.TradeCaravanLordEnableLogging, false);
             Bool(list, "compressible", () => KebabTweaksSettings.EnableCompressibleOverlapFix, true);
-            Bool(list, "compressible:log", () => KebabTweaksSettings.CompressibleOverlapFixEnableLogging, false);
             Bool(list, "trader-stay", () => KebabTweaksSettings.EnableTraderCaravanStayFix, true);
             Bool(list, "ratkin", () => KebabTweaksSettings.EnableRatkinMercenaryAgeFix, true);
             Bool(list, "armor-racks", () => KebabTweaksSettings.EnableArmorRacksAssignFix, true);
@@ -568,7 +561,6 @@ namespace HSK.KebabTweaks
             Bool(list, "uf-fill", () => KebabTweaksSettings.EnableUfFillExtraIngredientsFix,
                 () => !FixSymptomProbe.IsUfFillFixLeftover());
             Bool(list, "uf-fill:cap", () => KebabTweaksSettings.EnableUfFillCapPickupToBillCount, true);
-            Bool(list, "uf-fill:log", () => KebabTweaksSettings.UfFillExtraIngredientsFixEnableLogging, false);
             Bool(list, "burn", () => KebabTweaksSettings.EnableBurnWeaponBillFix,
                 () => !FixSymptomProbe.IsBurnWeaponBillFixLeftover());
             Bool(list, "breach", () => KebabTweaksSettings.EnableBreachAxeWorkAmountFix,
@@ -609,6 +601,12 @@ namespace HSK.KebabTweaks
                 () => !FixSymptomProbe.IsLoggingWoodLeaveFixLeftover());
             Bool(list, "thick-roof", () => KebabTweaksSettings.EnableThickRoofRepairFix,
                 () => !FixSymptomProbe.IsThickRoofRepairFixLeftover());
+            Bool(list, "prisoner-weapon", () => KebabTweaksSettings.EnablePrisonerCaravanWeaponFix, true);
+            Bool(list, "fishing-bait", () => KebabTweaksSettings.EnableFishingBaitPickupFix, true);
+            Bool(list, "pets-door", () => KebabTweaksSettings.EnableLocksPetDoorFix, true);
+            Bool(list, "caravan-door", () => KebabTweaksSettings.EnableFormingCaravanDoorFix, true);
+            Bool(list, "cell-door", () => KebabTweaksSettings.EnableCellDoorFix, true);
+            Bool(list, "dev-toolbar", () => KebabTweaksSettings.EnableDevToolbarIconFix, true);
             Bool(list, "map-preview", () => KebabTweaksSettings.EnableMapPreviewRngBaselineFix, true);
             Bool(list, "unified-xml", () => KebabTweaksSettings.EnableUnifiedXmlPathFix, true);
             Bool(list, "menu-bg", () => KebabTweaksSettings.EnableMainMenuBgFitFix,

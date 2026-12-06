@@ -66,5 +66,14 @@ namespace HSK.KebabTweaks
 
         public const string StratumSolarRoofEnergyTabFix =
             "https://discord.com/channels/272340793174392832/1538384032780386434";
+
+        public const string HandlerFoodDropFix =
+            "https://discord.com/channels/272340793174392832/1566135785135013898";
+
+        public const string PrisonerCaravanWeaponFix =
+            "https://discord.com/channels/272340793174392832/1572335200866799687";
+
+        public const string FishingBaitPickupFix =
+            "https://discord.com/channels/272340793174392832/1575139305968509018";
     }
 }

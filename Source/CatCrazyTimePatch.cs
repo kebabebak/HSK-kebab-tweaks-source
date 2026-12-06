@@ -115,9 +115,7 @@ namespace HSK.KebabTweaks
                             nameof(JobDriver_SetupToils_CrazyTimeClamp_Patch.Postfix)));
                 }
 
-                Log.Message(
-                    $"[CatCrazyTimePatch] Loaded (verbose logging {(KebabTweaksSettings.CatCrazyTimeEnableLogging ? "ON" : "OFF")}). " +
-                    "Enable logging in mod settings for toil-count / index clamp details.");
+                Log.Message("[CatCrazyTimePatch] Loaded.");
             }
             catch (Exception ex)
             {
@@ -145,13 +143,9 @@ namespace HSK.KebabTweaks
             int num = CatCrazyTimeFeatures.ReadNum(__instance);
             if (num <= 0)
             {
-                CatCrazyTimePatchLog.Message(
-                    $"[CatCrazyTimePatch] {__instance.pawn?.LabelShort}: new CrazyTime job, using vanilla num roll.");
                 return;
             }
 
-            CatCrazyTimePatchLog.Message(
-                $"[CatCrazyTimePatch] {__instance.pawn?.LabelShort}: resume CrazyTime, keeping num={num}.");
             __result = EnumerateToils(__instance, num);
         }
 
@@ -203,20 +197,6 @@ namespace HSK.KebabTweaks
 
             int clamped = toils.Count - 1;
             CurToilIndexField.SetValue(__instance, clamped);
-            CatCrazyTimePatchLog.Message(
-                $"[CatCrazyTimePatch] {__instance.pawn?.LabelShort}: clamped curToilIndex {index} -> {clamped} " +
-                $"(num={CatCrazyTimeFeatures.ReadNum(__instance)}, toils={toils.Count}).");
-        }
-    }
-
-    internal static class CatCrazyTimePatchLog
-    {
-        public static void Message(string text)
-        {
-            if (KebabTweaksSettings.CatCrazyTimeEnableLogging)
-            {
-                Log.Message(text);
-            }
         }
     }
 }

@@ -13,10 +13,10 @@ namespace HSK.KebabTweaks
 {
     /// <summary>
     /// Reads HaulToBuilding ExtraBillData by name so this assembly does not reference that DLL.
-    /// Instance and TakeFrom are fields. TakeFromText is HaulToBuilding.Utils.TakeFromText.
+    /// Instance and TakeFrom are fields.
     ///
     /// Читает ExtraBillData из HaulToBuilding по имени, без ссылки на ту DLL.
-    /// Instance и TakeFrom там поля. TakeFromText - это HaulToBuilding.Utils.TakeFromText.
+    /// Instance и TakeFrom там поля.
     /// </summary>
     static class ExtraBillDataAccess
     {
@@ -30,7 +30,6 @@ namespace HSK.KebabTweaks
         static MethodInfo getDataMethod;
         static FieldInfo dataField;
         static MemberInfo takeFromMember;
-        static MethodInfo takeFromTextMethod;
 
         public static bool IsLoaded
         {
@@ -104,42 +103,6 @@ namespace HSK.KebabTweaks
             return false;
         }
 
-        public static int TakeFromCount(object data)
-        {
-            IEnumerable items = ReadTakeFrom(data);
-            if (items is ICollection collection)
-            {
-                return collection.Count;
-            }
-
-            if (items == null)
-            {
-                return 0;
-            }
-
-            int count = 0;
-            foreach (object unused in items)
-            {
-                count++;
-            }
-
-            return count;
-        }
-
-        public static string TakeFromText(object data)
-        {
-            Ensure();
-            if (data == null || takeFromTextMethod == null)
-            {
-                return null;
-            }
-
-            object value = takeFromTextMethod.IsStatic
-                ? takeFromTextMethod.Invoke(null, new[] { data })
-                : takeFromTextMethod.Invoke(data, null);
-            return value as string;
-        }
-
         public static List<ISlotGroupParent> CopyTakeFromParents(object data)
         {
             IEnumerable items = ReadTakeFrom(data);
@@ -200,15 +163,6 @@ namespace HSK.KebabTweaks
 
             takeFromMember = AccessTools.Property(dataType, "TakeFrom")
                 ?? (MemberInfo)AccessTools.Field(dataType, "TakeFrom");
-            takeFromTextMethod = AccessTools.Method(dataType, "TakeFromText");
-            if (takeFromTextMethod == null)
-            {
-                Type utilsType = AccessTools.TypeByName("HaulToBuilding.Utils");
-                if (utilsType != null)
-                {
-                    takeFromTextMethod = AccessTools.Method(utilsType, "TakeFromText", new[] { dataType });
-                }
-            }
         }
     }
 
@@ -356,9 +310,7 @@ namespace HSK.KebabTweaks
                 harmony.CreateClassProcessor(typeof(VanillaTryFindBestBillIngredientsPatch)).Patch();
                 harmony.CreateClassProcessor(typeof(MendingTryFindBestBillIngredientsPatch)).Patch();
                 harmony.CreateClassProcessor(typeof(ExtraBillDataExposeDataPatch)).Patch();
-                Log.Message(
-                    $"[TakeFromMendingPatch] Loaded (verbose logging {(KebabTweaksSettings.TakeFromMendingEnableLogging ? "ON" : "OFF")}). " +
-                    "Enable logging in mod settings for ingredient-search details.");
+                Log.Message("[TakeFromMendingPatch] Loaded.");
             }
             catch (Exception ex)
             {
@@ -555,8 +507,7 @@ namespace HSK.KebabTweaks
                 return;
             }
 
-            string route = Scribe.mode == LoadSaveMode.LoadingVars ? "load" : "save";
-            ExtraBillDataMaintenance.PruneStaleBillDataKeys(__instance, route);
+            ExtraBillDataMaintenance.PruneStaleBillDataKeys(__instance);
         }
     }
 
@@ -578,9 +529,8 @@ namespace HSK.KebabTweaks
             {
                 return !bill.DeletedOrDereferenced;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                TakeFromMendingPatchLog.Warning($"[TakeFromMendingPatch] Stale ExtraBillData bill key skipped: {ex.Message}");
                 return false;
             }
         }
@@ -596,14 +546,13 @@ namespace HSK.KebabTweaks
             {
                 return left.recipe == right.recipe;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                TakeFromMendingPatchLog.Warning($"[TakeFromMendingPatch] Stale bill recipe compare skipped: {ex.Message}");
                 return false;
             }
         }
 
-        internal static int PruneStaleBillDataKeys(object component, string route)
+        internal static int PruneStaleBillDataKeys(object component)
         {
             IDictionary dict = ExtraBillDataMaintenance.GetBillDataDictionary(component);
             if (dict == null || dict.Count == 0)
@@ -612,7 +561,6 @@ namespace HSK.KebabTweaks
             }
 
             List<Bill> staleKeys = null;
-            int nullKeys = 0;
             var keys = new List<Bill>();
             foreach (DictionaryEntry entry in dict)
             {
@@ -623,7 +571,6 @@ namespace HSK.KebabTweaks
             {
                 if (key == null)
                 {
-                    nullKeys++;
                     staleKeys ??= new List<Bill>();
                     staleKeys.Add(null);
                     continue;
@@ -648,11 +595,6 @@ namespace HSK.KebabTweaks
                 dict.Remove(staleKeys[i]);
             }
 
-            string nullSuffix = nullKeys > 0 ? $", nullKeys={nullKeys}" : string.Empty;
-            string message =
-                $"[TakeFromMendingPatch] Pruned {staleKeys.Count} stale ExtraBillData bill key(s) during {route} " +
-                $"(dictionary now {dict.Count} entries{nullSuffix}).";
-            TakeFromMendingPatchLog.Maintenance(message);
             return staleKeys.Count;
         }
     }
@@ -669,9 +611,7 @@ namespace HSK.KebabTweaks
             List<IngredientCount> missingIngredients,
             ref bool __result)
         {
-            TakeFromMendingPatchLog.Message(
-                $"[TakeFromMendingPatch] Vanilla TryFindBestBillIngredients enter: {DescribeBill(bill, pawn, billGiver)}");
-            if (!TryResolveTakeFromParents("Vanilla", bill, pawn, billGiver, out var parents, out var resolution))
+            if (!TryResolveTakeFromParents("Vanilla", bill, pawn, billGiver, out var parents))
             {
                 return true;
             }
@@ -682,7 +622,6 @@ namespace HSK.KebabTweaks
                 chosen,
                 missingIngredients,
                 parents,
-                resolution,
                 ref __result);
         }
         // Safety net: if another mod picked ingredients from the wrong storage, rerun a constrained search.
@@ -694,31 +633,13 @@ namespace HSK.KebabTweaks
             List<IngredientCount> missingIngredients,
             ref bool __result)
         {
-            if (!TryResolveTakeFromParents("Vanilla-postfix", bill, pawn, billGiver, out var parents, out var resolution))
+            if (!TryResolveTakeFromParents("Vanilla-postfix", bill, pawn, billGiver, out var parents))
             {
-                if (KebabTweaksSettings.TakeFromMendingEnableLogging)
-                {
-                    TakeFromMendingPatchLog.Message(
-                        $"[TakeFromMendingPatch] Vanilla postfix: no TakeFrom constraint. result={__result}, chosen={DescribeThingCounts(chosen)}");
-                }
                 return;
             }
             if (__result && chosen != null && chosen.Count > 0 && !ChosenViolatesTakeFrom(chosen, parents))
             {
-                TakeFromMendingPatchLog.Message(
-                    $"[TakeFromMendingPatch] Vanilla postfix OK ({resolution}): chosen={DescribeThingCounts(chosen)}");
                 return;
-            }
-            if (__result && chosen != null && chosen.Count > 0)
-            {
-                TakeFromMendingPatchLog.Warning(
-                    $"[TakeFromMendingPatch] Vanilla postfix: ingredients from disallowed storage ({resolution}). " +
-                    $"chosen={DescribeThingCounts(chosen)}, allowed={DescribeParents(parents)}. Re-searching constrained.");
-            }
-            else if (!__result)
-            {
-                TakeFromMendingPatchLog.Message(
-                    $"[TakeFromMendingPatch] Vanilla postfix: original search failed ({resolution}), trying constrained search.");
             }
             RunVanillaConstrainedSearch(
                 bill,
@@ -727,7 +648,6 @@ namespace HSK.KebabTweaks
                 chosen,
                 missingIngredients,
                 parents,
-                resolution + "/postfix",
                 ref __result);
         }
         // Gather candidates only from TakeFrom storages, then call vanilla TryFindBestBillIngredientsInSet.
@@ -738,33 +658,23 @@ namespace HSK.KebabTweaks
             List<ThingCount> chosen,
             List<IngredientCount> missingIngredients,
             List<ISlotGroupParent> parents,
-            string resolution,
             ref bool __result)
         {
             var rootCell = GetBillGiverRootCell(billGiver, pawn);
-            if (!IsRootRegionValid("Vanilla", pawn, bill, billGiver, rootCell))
+            if (!IsRootRegionValid(pawn, rootCell))
             {
                 chosen?.Clear();
                 missingIngredients?.Clear();
                 __result = false;
                 return false;
             }
-            LogStockpileContext(pawn, parents, resolution);
             var candidates = GatherCandidateThings(parents, pawn.Map).Distinct().ToList();
-            TakeFromMendingPatchLog.Message(
-                $"[TakeFromMendingPatch] Vanilla constrained ({resolution}): {DescribeBill(bill, pawn, billGiver)}, " +
-                $"candidates={candidates.Count}, selected={DescribeParents(parents)}");
             var filtered = new List<Thing>();
             foreach (var thing in candidates)
             {
-                if (IsValidVanillaIngredient(thing, bill, pawn, billGiver, out var reason))
+                if (IsValidVanillaIngredient(thing, bill, pawn, billGiver, out _))
                 {
                     filtered.Add(thing);
-                    TakeFromMendingPatchLog.Message($"[TakeFromMendingPatch] Vanilla candidate OK: {DescribeThing(thing)}");
-                }
-                else
-                {
-                    TakeFromMendingPatchLog.Message($"[TakeFromMendingPatch] Vanilla candidate rejected: {DescribeThing(thing)}; reason={reason}");
                 }
             }
             chosen?.Clear();
@@ -776,9 +686,6 @@ namespace HSK.KebabTweaks
                 rootCell,
                 alreadySorted: false,
                 missingIngredients);
-            TakeFromMendingPatchLog.Message(
-                $"[TakeFromMendingPatch] Vanilla result ({resolution})={__result}, chosen={DescribeThingCounts(chosen)}, " +
-                $"missing={DescribeMissingIngredients(missingIngredients)}");
             return false;
         }
         internal static bool MendingPrefix(
@@ -789,27 +696,20 @@ namespace HSK.KebabTweaks
             ref Thing chosen,
             ref bool __result)
         {
-            TakeFromMendingPatchLog.Message(
-                $"[TakeFromMendingPatch] Mending TryFindBestBillIngredients enter: {DescribeBill(bill, pawn, billGiver)}, ignoreHitPoints={ignoreHitPoints}");
-            if (!TryResolveTakeFromParents("Mending", bill, pawn, billGiver, out var parents, out var resolution))
+            if (!TryResolveTakeFromParents("Mending", bill, pawn, billGiver, out var parents))
             {
                 return true;
             }
             var rootCell = GetBillGiverRootCell(billGiver, pawn);
-            if (!IsRootRegionValid("Mending", pawn, bill, billGiver, rootCell))
+            if (!IsRootRegionValid(pawn, rootCell))
             {
                 chosen = null;
                 __result = false;
                 return false;
             }
-            LogStockpileContext(pawn, parents, resolution);
             var candidates = GatherCandidateThings(parents, pawn.Map).Distinct().ToList();
-            TakeFromMendingPatchLog.Message(
-                $"[TakeFromMendingPatch] Mending constrained ({resolution}): {DescribeBill(bill, pawn, billGiver)}, " +
-                $"candidates={candidates.Count}, selected={DescribeParents(parents)}");
             if (candidates.Count == 0)
             {
-                TakeFromMendingPatchLog.Message("[TakeFromMendingPatch] Mending result=false because selected storages have no things.");
                 chosen = null;
                 __result = false;
                 return false;
@@ -827,11 +727,7 @@ namespace HSK.KebabTweaks
                     repairLimit,
                     ref skillNeeded,
                     ref repairable,
-                    out var reason);
-                TakeFromMendingPatchLog.Message(
-                    valid
-                        ? $"[TakeFromMendingPatch] Mending candidate OK: {DescribeThing(thing)}"
-                        : $"[TakeFromMendingPatch] Mending candidate rejected: {DescribeThing(thing)}; reason={reason}");
+                    out _);
                 return valid;
             }
             chosen = GenClosest.ClosestThingReachable(
@@ -856,7 +752,6 @@ namespace HSK.KebabTweaks
                 JobFailReason.Is(reason);
             }
             __result = chosen != null;
-            TakeFromMendingPatchLog.Message($"[TakeFromMendingPatch] Mending result ({resolution})={__result}, chosen={DescribeThing(chosen)}");
             return false;
         }
         // ExtraBillData is keyed by Bill instance; with BWM/copies, fall back to sibling bills and recipe match.
@@ -865,20 +760,16 @@ namespace HSK.KebabTweaks
             Bill bill,
             Pawn pawn,
             Thing billGiver,
-            out List<ISlotGroupParent> parents,
-            out string resolution)
+            out List<ISlotGroupParent> parents)
         {
             parents = null;
-            resolution = null;
             if (bill == null)
             {
-                TakeFromMendingPatchLog.Message($"[TakeFromMendingPatch] {route} skipped: bill is null.");
                 return false;
             }
             object component = ExtraBillDataAccess.Instance;
             if (component == null)
             {
-                TakeFromMendingPatchLog.Message($"[TakeFromMendingPatch] {route} skipped: GameComponent_ExtraBillData.Instance is null for {DescribeBill(bill, pawn, billGiver)}.");
                 return false;
             }
 
@@ -886,8 +777,6 @@ namespace HSK.KebabTweaks
             {
                 if (TryGetTakeFromFromData(ExtraBillDataAccess.GetData(component, bill), out parents))
                 {
-                    resolution = "direct";
-                    TakeFromMendingPatchLog.Message($"[TakeFromMendingPatch] {route} resolved TakeFrom via direct bill key: {DescribeParents(parents)}");
                     return true;
                 }
                 if (bill.billStack != null)
@@ -900,25 +789,16 @@ namespace HSK.KebabTweaks
                         }
                         if (!ExtraBillDataMaintenance.IsBillDataKeyAlive(other))
                         {
-                            TakeFromMendingPatchLog.Warning(
-                                $"[TakeFromMendingPatch] {route} skipped dead bill stack sibling for {DescribeBill(bill, pawn, billGiver)}.");
                             continue;
                         }
                         if (TryGetTakeFromFromData(ExtraBillDataAccess.GetData(component, other), out parents))
                         {
-                            resolution = $"billStack:{other.Label}";
-                            TakeFromMendingPatchLog.Message(
-                                $"[TakeFromMendingPatch] {route} resolved TakeFrom via bill stack sibling «{other.Label}»: {DescribeParents(parents)}");
                             return true;
                         }
                     }
                 }
 
-                int pruned = ExtraBillDataMaintenance.PruneStaleBillDataKeys(component, route);
-                if (pruned > 0)
-                {
-                    TakeFromMendingPatchLog.Message($"[TakeFromMendingPatch] {route} continuing TakeFrom fallback after pruning {pruned} stale bill key(s).");
-                }
+                ExtraBillDataMaintenance.PruneStaleBillDataKeys(component);
 
                 foreach (var kv in EnumerateBillDataWithTakeFrom(component))
                 {
@@ -939,9 +819,6 @@ namespace HSK.KebabTweaks
                     if (other.billStack?.billGiver == bill.billStack?.billGiver)
                     {
                         parents = otherParents;
-                        resolution = $"sameWorkbench:{other.Label}";
-                        TakeFromMendingPatchLog.Message(
-                            $"[TakeFromMendingPatch] {route} resolved TakeFrom via same workbench bill «{other.Label}»: {DescribeParents(parents)}");
                         return true;
                     }
                 }
@@ -972,35 +849,16 @@ namespace HSK.KebabTweaks
                 }
                 if (bestMatch != null && TryGetTakeFromFromData(bestData, out parents))
                 {
-                    resolution = $"recipeMatch:{bestMatch.Label}";
-                    TakeFromMendingPatchLog.Message(
-                        $"[TakeFromMendingPatch] {route} resolved TakeFrom via recipe match on «{bestMatch.Label}» " +
-                        $"(linked/mirrored bill): {DescribeParents(parents)}");
                     return true;
-                }
-                object emptyDirect = ExtraBillDataAccess.GetData(component, bill);
-                if (emptyDirect != null && !ExtraBillDataAccess.TakeFromHasAny(emptyDirect))
-                {
-                    TakeFromMendingPatchLog.Message(
-                        $"[TakeFromMendingPatch] {route} skipped: TakeFrom is empty for {DescribeBill(bill, pawn, billGiver)} " +
-                        $"(TakeFromText={ExtraBillDataAccess.TakeFromText(emptyDirect)}).");
-                }
-                else
-                {
-                    TakeFromMendingPatchLog.Message($"[TakeFromMendingPatch] {route} skipped: no ExtraBillData with TakeFrom for {DescribeBill(bill, pawn, billGiver)}.");
-                    LogBillDataDiagnostics(bill, component);
                 }
                 return false;
             }
             catch (Exception ex)
             {
-                TakeFromMendingPatchLog.Warning(
-                    $"[TakeFromMendingPatch] {route} TakeFrom resolve failed for {DescribeBill(bill, pawn, billGiver)}: {ex}");
                 Log.WarningOnce(
                     $"[TakeFromMendingPatch] TakeFrom resolve fail-open to vanilla ({route}): {ex.GetType().Name}: {ex.Message}",
                     unchecked((int)0xb7e54d91));
                 parents = null;
-                resolution = null;
                 return false;
             }
         }
@@ -1036,53 +894,6 @@ namespace HSK.KebabTweaks
             }
         }
 
-        private static void LogBillDataDiagnostics(Bill bill, object component)
-        {
-            if (!KebabTweaksSettings.TakeFromMendingEnableLogging)
-            {
-                return;
-            }
-
-            IDictionary dict = ExtraBillDataMaintenance.GetBillDataDictionary(component);
-            int count = dict?.Count ?? 0;
-            TakeFromMendingPatchLog.Message($"[TakeFromMendingPatch] ExtraBillData dictionary entries: {count}");
-            if (dict == null)
-            {
-                return;
-            }
-
-            foreach (DictionaryEntry entry in dict)
-            {
-                Bill key = entry.Key as Bill;
-                if (!ExtraBillDataMaintenance.IsBillDataKeyAlive(key))
-                {
-                    TakeFromMendingPatchLog.Message("[TakeFromMendingPatch]   bill entry: <stale/dead key skipped>");
-                    continue;
-                }
-
-                int takeFromCount = ExtraBillDataAccess.TakeFromCount(entry.Value);
-                string recipe = key?.recipe?.defName ?? "<no recipe>";
-                string label = key?.Label ?? "<no label>";
-                string giver = key?.billStack?.billGiver?.LabelShort ?? "<no giver>";
-                TakeFromMendingPatchLog.Message(
-                    $"[TakeFromMendingPatch]   bill entry: recipe={recipe}, label={label}, giver={giver}, TakeFrom.Count={takeFromCount}, " +
-                    $"sameStack={ReferenceEquals(key?.billStack, bill?.billStack)}");
-            }
-        }
-        private static void LogStockpileContext(Pawn pawn, List<ISlotGroupParent> parents, string resolution)
-        {
-            if (!KebabTweaksSettings.TakeFromMendingEnableLogging || pawn?.Map == null)
-            {
-                return;
-            }
-            var allStockpiles = pawn.Map.zoneManager.AllZones
-                .OfType<Zone_Stockpile>()
-                .Select(z => $"{z.label} held={z.GetSlotGroup()?.HeldThings?.Count() ?? 0}")
-                .ToList();
-            TakeFromMendingPatchLog.Message(
-                $"[TakeFromMendingPatch] Map stockpiles ({resolution}): {string.Join("; ", allStockpiles)}");
-            TakeFromMendingPatchLog.Message($"[TakeFromMendingPatch] Selected TakeFrom ({resolution}): {DescribeParents(parents)}");
-        }
         private static bool ChosenViolatesTakeFrom(IEnumerable<ThingCount> chosen, List<ISlotGroupParent> parents)
         {
             foreach (var thingCount in chosen)
@@ -1169,15 +980,9 @@ namespace HSK.KebabTweaks
                 }
             }
         }
-        private static bool IsRootRegionValid(string route, Pawn pawn, Bill bill, Thing billGiver, IntVec3 rootCell)
+        private static bool IsRootRegionValid(Pawn pawn, IntVec3 rootCell)
         {
-            if (pawn?.Map?.regionGrid.GetValidRegionAt(rootCell) != null)
-            {
-                return true;
-            }
-            TakeFromMendingPatchLog.Message(
-                $"[TakeFromMendingPatch] {route} result=false: invalid root region. root={rootCell}, {DescribeBill(bill, pawn, billGiver)}");
-            return false;
+            return pawn?.Map?.regionGrid.GetValidRegionAt(rootCell) != null;
         }
         private static bool IsValidMendingIngredient(
             Thing thing,
@@ -1354,82 +1159,6 @@ namespace HSK.KebabTweaks
                 return pawn.Position;
             }
             return billGiver.Position;
-        }
-        private static string DescribeBill(Bill bill, Pawn pawn, Thing billGiver)
-        {
-            string recipe = bill?.recipe?.defName ?? "<no recipe>";
-            string billLabel = bill?.Label ?? "<no bill label>";
-            string pawnLabel = pawn?.LabelShort ?? "<no pawn>";
-            string giverLabel = billGiver == null ? "<no billGiver>" : $"{billGiver.LabelShort} at {billGiver.Position}";
-            int billId = bill?.GetHashCode() ?? 0;
-            return $"recipe={recipe}, bill={billLabel}, billId={billId}, pawn={pawnLabel}, billGiver={giverLabel}, radius={bill?.ingredientSearchRadius}";
-        }
-        private static string DescribeParents(IEnumerable<ISlotGroupParent> parents)
-        {
-            return string.Join("; ", parents.Select(parent =>
-            {
-                var slotGroup = parent.GetSlotGroup();
-                int heldCount = slotGroup?.HeldThings?.Count() ?? 0;
-                string label = parent.SlotYielderLabel();
-                if (parent is Zone_Stockpile zone)
-                {
-                    int contained = zone.AllContainedThings?.Count() ?? 0;
-                    return $"Zone:{label} held={heldCount} contained={contained}";
-                }
-                return $"{parent.GetType().Name}:{label} held={heldCount}";
-            }));
-        }
-        private static string DescribeThing(Thing thing)
-        {
-            if (thing == null)
-            {
-                return "<null>";
-            }
-            string slotGroup = thing.MapHeld?.haulDestinationManager?.SlotGroupAt(thing.Position)?.parent?.SlotYielderLabel() ?? "<no slotGroup>";
-            return $"{thing.LabelShort} def={thing.def?.defName} stack={thing.stackCount} hp={thing.HitPoints}/{thing.MaxHitPoints} pos={thing.Position} slot={slotGroup}";
-        }
-        private static string DescribeThingCounts(IEnumerable<ThingCount> things)
-        {
-            if (things == null)
-            {
-                return "<null>";
-            }
-            return string.Join("; ", things.Select(thingCount => $"{DescribeThing(thingCount.Thing)} count={thingCount.Count}"));
-        }
-        private static string DescribeMissingIngredients(IEnumerable<IngredientCount> ingredients)
-        {
-            if (ingredients == null)
-            {
-                return "<null>";
-            }
-            return string.Join("; ", ingredients.Select(ingredient => ingredient.Summary));
-        }
-    }
-    // Verbose ingredient-search logs in Player.log (prefix [TakeFromMendingPatch]).
-    public static class TakeFromMendingPatchLog
-    {
-        public static void Message(string text)
-        {
-            if (KebabTweaksSettings.TakeFromMendingEnableLogging)
-            {
-                Log.Message(text);
-            }
-        }
-
-        public static void Warning(string text)
-        {
-            if (KebabTweaksSettings.TakeFromMendingEnableLogging)
-            {
-                Log.Warning(text);
-            }
-        }
-
-        public static void Maintenance(string text)
-        {
-            if (KebabTweaksSettings.TakeFromMendingShowMaintenanceMessages)
-            {
-                Log.Message(text);
-            }
         }
     }
 }

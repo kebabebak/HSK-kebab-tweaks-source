@@ -22,8 +22,14 @@ namespace HSK.KebabTweaks
     /// Fix: before the research tab builds its unlock list, clear that research on clothing whose
     /// recipe has no bench and none of the bench fields this mod merges in (work speed, work skill,
     /// unfinished item, recipe users). If any of those is set, the bill exists and the line stays.
-    /// The hook is the tab's parameterless cache method. If that method is missing, not static,
-    /// or takes parameters, or the recipe fields are absent, nothing is patched and no recipe is changed.
+    /// The hook is the tab's parameterless cache method, installed on the late apply pass, after
+    /// research defs are already loaded. Preparing that method from a mod constructor runs its
+    /// static constructor on some Harmony runtimes and leaves it for the game on others, so this
+    /// pass does not touch the method until the research list is non-empty. If that list is empty
+    /// or cannot be read, or the cache method is missing, not static, or takes parameters, or the
+    /// recipe fields are absent, nothing is patched and the cache method is not called. When the
+    /// cache still has a one-argument static lookup, one project must be accepted after the rebuild.
+    /// A missing lookup is left unchecked. A failed rebuild removes the hook.
     ///
     /// Проблема: HMC craftable all armors добавляет рецепт со станком на восемь абстрактов одежды
     /// (неолит, средневековье, индустрия и спейсер, одежда и броня). Пока этот мод выключен,
@@ -38,16 +44,20 @@ namespace HSK.KebabTweaks
     /// Исправление: до того как вкладка технологий соберёт список открытий, снять это исследование
     /// с одежды, у чьего рецепта нет станка и нет полей станка, которые вливает этот мод
     /// (скорость работы, навык, незавершённая вещь, пользователи рецепта). Если задано любое из них,
-    /// счёт есть и строка остаётся. Хук - метод кэша вкладки без параметров. Если метода нет,
-    /// он не статический или у него есть параметры, либо нет полей рецепта, патч не ставится
-    /// и рецепты не меняются.
+    /// счёт есть и строка остаётся. Хук - метод кэша вкладки без параметров, на позднем проходе,
+    /// когда дефы исследований уже загружены. Подготовка этого метода из конструктора мода на одном
+    /// рантайме Harmony сразу запускает его статический конструктор, а на другом оставляет его игре,
+    /// поэтому этот проход не трогает метод, пока список исследований пуст. Если список пуст или
+    /// его не прочитать, либо метода нет, он не статический или у него есть параметры, либо нет
+    /// полей рецепта, патч не ставится и метод кэша не вызывается. Если у кэша ещё есть статический
+    /// поиск с одним аргументом, после пересборки он должен принять один проект. Пропавшего поиска
+    /// проверка не требует. Неудачная пересборка снимает хук.
     /// </summary>
     public static class CraftableArmorsResearchFixFeatures
     {
         const string PackageId = "qwerty19106.researchtreesk";
         const string CacheTypeName = "ResearchTreeSK.ResearchProjectDef_Extensions";
 
-        static bool hookedEarly;
         static bool ready;
         static bool loggedClearFailure;
         static FieldInfo thingApparelField;
@@ -91,34 +101,12 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
-        /// Patches the research-tab cache while mod constructors still run, so the first cache build already skips the empty bills.
+        /// Installs the prefix only after the research list is already loaded, rebuilds the cache once, and removes the hook when that rebuild does not accept a project.
         ///
-        /// Патчит кэш вкладки технологий, пока ещё идут конструкторы модов, чтобы первая сборка кэша уже не брала пустые счета.
-        /// </summary>
-        public static void ApplyEarly(Harmony harmony)
-        {
-            MethodInfo method;
-            if (!Resolve(out method))
-            {
-                return;
-            }
-
-            harmony.Patch(method, prefix: new HarmonyMethod(typeof(CraftableArmorsResearchFixFeatures), nameof(ClearOrphanResearch)));
-            hookedEarly = true;
-        }
-
-        /// <summary>
-        /// Installs the same prefix if the early hook did not find the cache, then rebuilds the list once.
-        ///
-        /// Ставит тот же префикс, если ранний хук не нашёл кэш, и один раз пересобирает список.
+        /// Ставит префикс только когда список исследований уже загружен, один раз пересобирает кэш и снимает хук, если пересборка не принимает проект.
         /// </summary>
         public static void Apply(Harmony harmony)
         {
-            if (hookedEarly)
-            {
-                return;
-            }
-
             MethodInfo method;
             if (!Resolve(out method))
             {
@@ -126,14 +114,44 @@ namespace HSK.KebabTweaks
                 return;
             }
 
+            if (!ResearchListReady())
+            {
+                ready = false;
+                FeatureAvailability.SkipHandled(
+                    FeatureAvailability.CraftableArmorsResearch,
+                    "Craftable Armors Research Fix",
+                    "the research list is empty, so the cache was not patched.");
+                return;
+            }
+
             try
             {
                 harmony.Patch(method, prefix: new HarmonyMethod(typeof(CraftableArmorsResearchFixFeatures), nameof(ClearOrphanResearch)));
-                method.Invoke(null, null);
+                if (RebuildCache(method) && CacheAcceptsAProject(method.DeclaringType))
+                {
+                    return;
+                }
+
+                if (RebuildCache(method) && CacheAcceptsAProject(method.DeclaringType))
+                {
+                    return;
+                }
+
+                ready = false;
+                RemoveHook(harmony, method);
+                FeatureAvailability.SkipHandled(
+                    FeatureAvailability.CraftableArmorsResearch,
+                    "Craftable Armors Research Fix",
+                    "the research cache did not accept a project after reload, so the hook was removed.");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                Log.Error("[HSK kebab tweaks] Craftable Armors Research Fix could not refresh the research tab: " + ex);
+                ready = false;
+                RemoveHook(harmony, method);
+                FeatureAvailability.SkipHandled(
+                    FeatureAvailability.CraftableArmorsResearch,
+                    "Craftable Armors Research Fix",
+                    "the research-cache hook failed, so it was removed.");
             }
         }
 
@@ -180,6 +198,149 @@ namespace HSK.KebabTweaks
 
                 loggedClearFailure = true;
                 Log.Error("[HSK kebab tweaks] Craftable Armors Research Fix stopped while removing research lines: " + ex);
+            }
+        }
+
+        /// <summary>
+        /// True when research defs are already loaded. A failed read counts as not ready, so the cache method stays untouched.
+        ///
+        /// Истина, когда дефы исследований уже загружены. Неудачное чтение считается неготовностью, и метод кэша не трогается.
+        /// </summary>
+        static bool ResearchListReady()
+        {
+            try
+            {
+                List<ResearchProjectDef> all = DefDatabase<ResearchProjectDef>.AllDefsListForReading;
+                return all != null && all.Count > 0;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Runs the cache method once. A throw leaves the caller to drop the hook.
+        ///
+        /// Один раз выполняет метод кэша. Исключение оставляет вызывающему снять хук.
+        /// </summary>
+        static bool RebuildCache(MethodInfo method)
+        {
+            if (method == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                method.Invoke(null, null);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// True when one loaded project is accepted by the cache lookup. A missing or reshaped lookup is not a failure and is not called.
+        ///
+        /// Истина, когда кэш принимает один загруженный проект. Пропавший или другой по форме поиск не считается провалом и не вызывается.
+        /// </summary>
+        static bool CacheAcceptsAProject(Type cacheType)
+        {
+            if (cacheType == null)
+            {
+                return false;
+            }
+
+            MethodInfo getter;
+            try
+            {
+                getter = AccessTools.Method(cacheType, "GetUnlockDefsAndDescs");
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+
+            if (getter == null || !getter.IsStatic)
+            {
+                return true;
+            }
+
+            ParameterInfo[] parameters;
+            try
+            {
+                parameters = getter.GetParameters();
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+
+            if (parameters == null || parameters.Length != 1)
+            {
+                return true;
+            }
+
+            ResearchProjectDef sample = FirstResearch();
+            if (sample == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                return getter.Invoke(null, new object[] { sample }) != null;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Returns one loaded research project, or null when the list cannot be read.
+        ///
+        /// Возвращает один загруженный проект, или null, если список не прочитать.
+        /// </summary>
+        static ResearchProjectDef FirstResearch()
+        {
+            try
+            {
+                List<ResearchProjectDef> all = DefDatabase<ResearchProjectDef>.AllDefsListForReading;
+                if (all == null || all.Count == 0)
+                {
+                    return null;
+                }
+
+                return all[0];
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Removes this mod's prefix. A failure leaves startup running.
+        ///
+        /// Снимает префикс этого мода. Неудача не останавливает загрузку.
+        /// </summary>
+        static void RemoveHook(Harmony harmony, MethodInfo method)
+        {
+            if (harmony == null || method == null)
+            {
+                return;
+            }
+
+            try
+            {
+                harmony.Unpatch(method, HarmonyPatchType.Prefix, KebabTweaksMod.HarmonyId);
+            }
+            catch (Exception)
+            {
             }
         }
 

@@ -67,9 +67,7 @@ namespace HSK.KebabTweaks
                     postfix: new HarmonyMethod(typeof(JobGiver_GetRestPawnBedOK_TryGiveJob_Patch), nameof(JobGiver_GetRestPawnBedOK_TryGiveJob_Patch.Postfix)),
                     finalizer: new HarmonyMethod(typeof(JobGiver_GetRestPawnBedOK_TryGiveJob_Patch), nameof(JobGiver_GetRestPawnBedOK_TryGiveJob_Patch.Finalizer)));
 
-                Log.Message(
-                    $"[CatFloorSleepPatch] Loaded (verbose logging {(KebabTweaksSettings.CatFloorSleepEnableLogging ? "ON" : "OFF")}). " +
-                    "Enable logging in mod settings for sleep-cell reassignment details.");
+                Log.Message("[CatFloorSleepPatch] Loaded.");
             }
             catch (Exception ex)
             {
@@ -111,17 +109,12 @@ namespace HSK.KebabTweaks
                 return;
             }
 
-            CatFloorSleepPatchLog.Message(
-                $"[CatFloorSleepPatch] {pawn.LabelShort}: floor sleep cell {chosen} is blocked; searching alternative.");
-
             if (TryReassignFloorSleepJob(pawn, chosen, ref __result)
                 || TryReassignFloorSleepJob(pawn, pawn.Position, ref __result))
             {
                 return;
             }
 
-            CatFloorSleepPatchLog.Message(
-                $"[CatFloorSleepPatch] {pawn.LabelShort}: no free floor sleep cell found; cancelled LayDown.");
             __result = null;
         }
 
@@ -136,9 +129,6 @@ namespace HSK.KebabTweaks
             {
                 return __exception;
             }
-
-            CatFloorSleepPatchLog.Message(
-                $"[CatFloorSleepPatch] {pawn?.LabelShort}: TryGiveJob hit empty RandomElement; recovering.");
 
             if (pawn != null && TryReassignFloorSleepJob(pawn, pawn.Position, ref __result))
             {
@@ -157,8 +147,6 @@ namespace HSK.KebabTweaks
             }
 
             __result = JobMaker.MakeJob(JobDefOf.LayDown, freeCell);
-            CatFloorSleepPatchLog.Message(
-                $"[CatFloorSleepPatch] {pawn.LabelShort}: reassigned LayDown to {freeCell}.");
             return true;
         }
 
@@ -274,17 +262,6 @@ namespace HSK.KebabTweaks
             }
 
             return false;
-        }
-    }
-
-    internal static class CatFloorSleepPatchLog
-    {
-        public static void Message(string text)
-        {
-            if (KebabTweaksSettings.CatFloorSleepEnableLogging)
-            {
-                Log.Message(text);
-            }
         }
     }
 }

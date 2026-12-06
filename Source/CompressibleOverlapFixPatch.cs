@@ -100,9 +100,7 @@ namespace HSK.KebabTweaks
                     Log.Message("[HSK kebab tweaks] Minerals PlaceIsBlocked not found; overlapping mineral spawn hook skipped.");
                 }
 
-                Log.Message(
-                    "[HSK kebab tweaks] Overlapping save objects fix loaded (verbose logging " +
-                    $"{(KebabTweaksSettings.CompressibleOverlapFixEnableLogging ? "ON" : "OFF")}).");
+                Log.Message("[HSK kebab tweaks] Overlapping save objects fix loaded.");
             }
             catch (Exception ex)
             {
@@ -126,7 +124,7 @@ namespace HSK.KebabTweaks
             }
 
             Map map = CompressibleOverlapFix.MapOf(__instance);
-            CompressibleOverlapFix.ResolveOverlaps(map, "save");
+            CompressibleOverlapFix.ResolveOverlaps(map);
         }
     }
 
@@ -144,7 +142,7 @@ namespace HSK.KebabTweaks
                 return;
             }
 
-            CompressibleOverlapFix.ResolveOverlaps(__instance, "map init");
+            CompressibleOverlapFix.ResolveOverlaps(__instance);
         }
     }
 
@@ -242,15 +240,13 @@ namespace HSK.KebabTweaks
             return ThingsToReplaceField.GetValue(def) as List<string>;
         }
 
-        public static void ResolveOverlaps(Map map, string reason)
+        public static void ResolveOverlaps(Map map)
         {
             if (map == null || map.thingGrid == null)
             {
                 return;
             }
 
-            int moved = 0;
-            int destroyed = 0;
             HashSet<Thing> extras = new HashSet<Thing>();
             List<Thing> batch = new List<Thing>();
             for (int pass = 0; pass < MaxResolvePasses; pass++)
@@ -272,22 +268,8 @@ namespace HSK.KebabTweaks
                         continue;
                     }
 
-                    RelocateResult result = TryRelocate(thing);
-                    if (result == RelocateResult.Moved)
-                    {
-                        moved++;
-                    }
-                    else if (result == RelocateResult.Destroyed)
-                    {
-                        destroyed++;
-                    }
+                    TryRelocate(thing);
                 }
-            }
-
-            if (moved > 0 || destroyed > 0)
-            {
-                CompressibleOverlapFixLog.Message(
-                    $"[CompressibleOverlapFix] {reason}: moved {moved}, destroyed {destroyed} overlapping save objects.");
             }
         }
 
@@ -345,13 +327,9 @@ namespace HSK.KebabTweaks
             if (TryFindFreeCell(map, def, rot, from, out dest))
             {
                 GenSpawn.Spawn(thing, dest, map, WipeMode.Vanish);
-                CompressibleOverlapFixLog.Message(
-                    $"[CompressibleOverlapFix] Moved {def} from {from} to {dest}.");
                 return RelocateResult.Moved;
             }
 
-            CompressibleOverlapFixLog.Message(
-                $"[CompressibleOverlapFix] Destroyed extra {def} at {from}; no free cell.");
             thing.Destroy(DestroyMode.Vanish);
             return RelocateResult.Destroyed;
         }
@@ -435,17 +413,6 @@ namespace HSK.KebabTweaks
         {
             Moved,
             Destroyed
-        }
-    }
-
-    internal static class CompressibleOverlapFixLog
-    {
-        public static void Message(string text)
-        {
-            if (KebabTweaksSettings.CompressibleOverlapFixEnableLogging)
-            {
-                Log.Message(text);
-            }
         }
     }
 }

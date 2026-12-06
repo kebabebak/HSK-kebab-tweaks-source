@@ -36,16 +36,6 @@ namespace HSK.KebabTweaks
                         FeatureAvailability.LowTps,
                         "Low TPS Patch",
                         FeatureAvailability.CoreSk);
-                    return;
-                }
-
-                if (KebabTweaksSettings.LowTpsLogStartupMessage)
-                {
-                    Log.Message(
-                        "[LowTpsPawnDump] Loaded. Uses HSK on-screen TPS counter (SK.TicksPerSecond.TPSActual). " +
-                        $"TPS drop dump {(KebabTweaksSettings.LowTpsEnableLogging ? "ON" : "OFF")}; " +
-                        $"threshold {KebabTweaksSettings.LowTpsThreshold:0.#}; " +
-                        $"cooldown {KebabTweaksSettings.LowTpsLogCooldownSeconds:0.##}s.");
                 }
             }
             catch (Exception ex)
