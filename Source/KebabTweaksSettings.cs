@@ -86,6 +86,9 @@ namespace HSK.KebabTweaks
         public const int MaxWorkTabExtraPages = 30;
         public static int WorkTabExtraPages = DefaultWorkTabExtraPages;
         public static string WorkTabExtraPages_Buffer;
+        public const int DefaultWorkTabExtraPagesAtStart = 1;
+        public static int WorkTabExtraPagesAtStart = DefaultWorkTabExtraPagesAtStart;
+        public static string WorkTabExtraPagesAtStart_Buffer;
         public static List<WorkTabSaveRecord> WorkTabSaves = new List<WorkTabSaveRecord>();
         public static bool EnableObsoletePatches;
         public static bool DoNotResetObsoletePatchesOnReload;
@@ -1875,6 +1878,19 @@ namespace HSK.KebabTweaks
                         WorkTabExtraPages_Buffer = extraPagesBuffer;
                         WorkTabSearchFeatures.CommitExtraPages();
                     }
+
+                    DrawSettingsRowSeparator(listing, fullWidth);
+                    DrawBodyContentNumericIntRow(
+                        listing,
+                        fullWidth,
+                        "KebabTweaks.WorkTabSearch.ExtraPagesAtStart".Translate(),
+                        ref WorkTabExtraPagesAtStart,
+                        ref WorkTabExtraPagesAtStart_Buffer,
+                        MinWorkTabExtraPages,
+                        MaxWorkTabExtraPages,
+                        DefaultWorkTabExtraPagesAtStart,
+                        "KebabTweaks.WorkTabSearch.ExtraPagesAtStart.Tooltip".Translate(),
+                        WorkTabSearchFeatures.ExtraPagesInstalled);
                 },
                 availabilityId: FeatureAvailability.WorkTabSearch,
                 extraSearchKeys: new[]
@@ -1889,6 +1905,8 @@ namespace HSK.KebabTweaks
                     "KebabTweaks.WorkTabSearch.TightColumns",
                     "KebabTweaks.WorkTabSearch.ExtraPages",
                     "KebabTweaks.WorkTabSearch.ExtraPages.Tooltip",
+                    "KebabTweaks.WorkTabSearch.ExtraPagesAtStart",
+                    "KebabTweaks.WorkTabSearch.ExtraPagesAtStart.Tooltip",
                 });
         }
 
@@ -5561,6 +5579,8 @@ namespace HSK.KebabTweaks
             EnableWorkTabSearchTightColumns = true;
             WorkTabSearchFeatures.MarkWorkTableDirty();
             WorkTabSearchFeatures.ResetExtraPagesForCurrentSave();
+            WorkTabExtraPagesAtStart = DefaultWorkTabExtraPagesAtStart;
+            WorkTabExtraPagesAtStart_Buffer = null;
         }
 
         /// <summary>
@@ -6346,6 +6366,8 @@ namespace HSK.KebabTweaks
                 defaultValue: true);
             Scribe_Values.Look(ref EnableWorkTabSearchTightColumns, "EnableWorkTabSearchTightColumns",
                 defaultValue: true);
+            Scribe_Values.Look(ref WorkTabExtraPagesAtStart, "WorkTabExtraPagesAtStart",
+                DefaultWorkTabExtraPagesAtStart);
             Scribe_Collections.Look(ref WorkTabSaves, "WorkTabSaves", LookMode.Deep);
             if (WorkTabSaves == null)
             {
@@ -6354,6 +6376,10 @@ namespace HSK.KebabTweaks
 
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
+                WorkTabExtraPagesAtStart = Mathf.Clamp(
+                    WorkTabExtraPagesAtStart,
+                    MinWorkTabExtraPages,
+                    MaxWorkTabExtraPages);
                 for (int i = WorkTabSaves.Count - 1; i >= 0; i--)
                 {
                     if (WorkTabSaves[i] == null || WorkTabSaves[i].saveName.NullOrEmpty())

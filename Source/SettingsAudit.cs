@@ -521,6 +521,8 @@ namespace HSK.KebabTweaks
             Bool(list, "work-search:gaps", () => KebabTweaksSettings.EnableWorkTabSearchTightColumns, true);
             Int(list, "work-search:pages", () => KebabTweaksSettings.WorkTabExtraPages,
                 KebabTweaksSettings.DefaultWorkTabExtraPages);
+            Int(list, "work-search:start-pages", () => KebabTweaksSettings.WorkTabExtraPagesAtStart,
+                KebabTweaksSettings.DefaultWorkTabExtraPagesAtStart);
             Bool(list, "patch-obsolete", () => KebabTweaksSettings.EnableObsoletePatches, false);
             Bool(list, "patch-obsolete:keep", () => KebabTweaksSettings.DoNotResetObsoletePatchesOnReload, false);
 

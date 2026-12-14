@@ -34,7 +34,11 @@ namespace HSK.KebabTweaks
     /// already built. When the clear checkbox is on, Ctrl+right-click on a colony colonist
     /// name sets every priority of that colonist to 0 and does not open the pawn.
     /// Ctrl+right-click on a work column, including a priority box in that column, sets that
-    /// work to 0 for every colonist the column already changes. Clearing a work also sets its
+    /// work to 0 for every colonist the column already changes. The title click is taken in
+    /// HeaderClicked. Inclined, vertical, and stacked headers send that click there and mark it
+    /// used before HeaderInteractions runs. Hover follows the label Work Tab tests: a slanted
+    /// band, the upright column, or the bottom strip. The plain column rectangle misses the
+    /// slanted label. Clearing a work also sets its
     /// sub-works to 0. A sub-work column sets only that sub-work. Number mode and checkbox
     /// mode both store 0 for every hour. A missing clear call leaves the search in place and
     /// veils the checkbox. While the checkbox is on, one newline adds that hint under the
@@ -54,7 +58,10 @@ namespace HSK.KebabTweaks
     /// hides its sub-works. When extra pages are above 0, a left triangle and a right triangle
     /// sit left of that arrow. The eye sits left of those triangles, or left of the arrow when
     /// there are no extra pages. It is drawn only while at least one column is hidden, and it
-    /// swaps visible work columns with hidden ones. Each save file keeps its own pages. Loading
+    /// swaps visible work columns with hidden ones. Each save file keeps its own pages. A new
+    /// scenario, including a dev quickstart, copies the start-page setting into that live count.
+    /// Loading a save keeps the count stored in the file. The start-page setting stays while the
+    /// main menu shows 0 live pages. Loading
     /// that file puts its page count in place before Work Tab reads the colony, then opens the
     /// page that was current when the file was written. Only that page assigns priorities.
     /// A page created by moving onto it starts reset. Lowering the
@@ -82,7 +89,11 @@ namespace HSK.KebabTweaks
     /// которые Work Tab уже собрал. Когда чекбокс обнуления включён, Ctrl+ПКМ по имени
     /// колониста поселения ставит все его приоритеты в 0 и не открывает поселенца. Ctrl+ПКМ
     /// по столбцу работы, включая клетку приоритета в этом столбце, ставит эту работу в 0
-    /// каждому колонисту, которого столбец уже меняет. Обнуление работы также ставит в 0 её
+    /// каждому колонисту, которого столбец уже меняет. Щелчок по заголовку берётся в
+    /// HeaderClicked. Наклонные, вертикальные и столбиком заголовки отдают этот щелчок туда
+    /// и помечают его использованным до HeaderInteractions. Наведение идёт за меткой, которую
+    /// проверяет Work Tab: наклонная полоса, прямой столбец или нижняя полоска. Прямоугольник
+    /// столбца наклонную метку не накрывает. Обнуление работы также ставит в 0 её
     /// подработы. Столбец подработы ставит в 0 только эту подработу. Числовой режим и режим
     /// галочек оба пишут 0 на все часы. Если вызов обнуления пропал, поиск остаётся, а чекбокс
     /// получает вуаль. Пока чекбокс включён, один перенос строки добавляет эту подсказку под
@@ -104,7 +115,10 @@ namespace HSK.KebabTweaks
     /// страниц больше 0, левее этой стрелки стоят левый и правый треугольники. Глаз стоит левее
     /// треугольников, а если дополнительных страниц нет - левее стрелки. Он рисуется, только
     /// пока скрыт хотя бы один столбец, и меняет видимые столбцы работ со скрытыми. У каждого
-    /// файла сейва свои страницы. Загрузка файла ставит его число страниц до того, как Work Tab
+    /// файла сейва свои страницы. Новый старт сценария, включая быстрый старт разработчика,
+    /// копирует настройку стартовых страниц в это живое число. Загрузка сейва оставляет число
+    /// из файла. Настройка стартовых страниц остаётся, пока главное меню показывает 0 живых
+    /// страниц. Загрузка файла ставит его число страниц до того, как Work Tab
     /// читает колонию, и открывает страницу, которая была текущей при записи файла. Приоритет
     /// задаёт только она. Страница, открытая первый раз, создаётся сброшенной. Уменьшение числа стирает только страницы этого сейва выше нового
     /// предела. Полный сброс настроек стирает дополнительные страницы всех записанных сейвов.
@@ -182,6 +196,10 @@ namespace HSK.KebabTweaks
         static string[] hints = Array.Empty<string>();
 
         public static bool ClearHotkeyInstalled;
+        static bool headerClickPatched;
+        static bool headerGestureHandled;
+        static MethodInfo workHeaderClicked;
+        static MethodInfo headerHovered;
         public static bool ScrollHotkeyInstalled;
         public static bool AlignTopInstalled = true;
         public static bool TightColumnsInstalled = true;
@@ -1765,10 +1783,12 @@ namespace HSK.KebabTweaks
                     workTypeHeader, WorkTabSearchFeatures.giverHeader, labelTip,
                 };
                 ClearHotkeyInstalled = true;
+                InstallHeaderClick(harmony);
                 return true;
             }
             catch (Exception e)
             {
+                UnpatchHeaderClick(harmony);
                 UnpatchClear(harmony, patched ?? new[]
                 {
                     label, workCell, giverCell, workHeader, giverHeader,
@@ -1877,17 +1897,69 @@ namespace HSK.KebabTweaks
 
         /// <summary>
         /// Ctrl+right-click on a work column title clears that column the same way as its boxes.
+        /// The hover is the label Work Tab tests, so a slanted title still counts.
         ///
         /// Ctrl+ПКМ по заголовку столбца работы обнуляет столбец так же, как его клетки.
+        /// Наведение - метка, которую проверяет Work Tab, поэтому наклонный заголовок тоже считается.
         /// </summary>
         public static void ColumnHeader_Prefix(object __instance, Rect headerRect, PawnTable table)
         {
-            if (!WantClear(headerRect))
+            if (!WantClearHeader(headerRect))
             {
                 return;
             }
 
             ClearColumn(__instance, table);
+        }
+
+        /// <summary>
+        /// Takes Ctrl+right-click and Alt+left-click from the header click Work Tab already accepted.
+        /// Inclined, vertical, and stacked headers send that click here and then mark it used.
+        /// A horizontal left click is already used by the vanilla header button before this runs.
+        ///
+        /// Забирает Ctrl+ПКМ и Alt+ЛКМ из щелчка заголовка, который Work Tab уже принял.
+        /// Наклонные, вертикальные и столбиком заголовки отдают этот щелчок сюда и затем помечают
+        /// его использованным. Горизонтальный левый щелчок ванильная кнопка заголовка гасит до этого.
+        /// </summary>
+        public static bool WorkHeaderClicked_Prefix(PawnColumnWorker __instance, PawnTable table)
+        {
+            ExpireHeaderGesture();
+            if (headerGestureHandled || __instance == null || !IsWorkTable(table) || !IsPatchedWorkColumn(__instance))
+            {
+                return true;
+            }
+
+            Event current = Event.current;
+            if (current == null || (current.type != EventType.MouseDown && current.type != EventType.Used))
+            {
+                return true;
+            }
+
+            if (ClearGesture())
+            {
+                headerGestureHandled = true;
+                UseClick();
+                ClearColumn(__instance, table);
+                return false;
+            }
+
+            if (HideGesture())
+            {
+                headerGestureHandled = true;
+                UseClick();
+                try
+                {
+                    ToggleHidden(__instance);
+                }
+                catch (Exception e)
+                {
+                    LogChrome(e);
+                }
+
+                return false;
+            }
+
+            return true;
         }
 
         static void ClearColumn(object worker, PawnTable table)
@@ -1967,10 +2039,144 @@ namespace HSK.KebabTweaks
 
         static bool WantClear(Rect rect)
         {
-            return RightClick(rect)
-                && KebabTweaksSettings.IsWorkTabSearchClearHotkeyEnabled()
+            return ClearGesture() && ClickIsDown() && Mouse.IsOver(rect);
+        }
+
+        /// <summary>
+        /// Ctrl+right-click on the label Work Tab treats as the header. The column rectangle
+        /// misses a slanted label, and a second pass of the same click does not clear again.
+        ///
+        /// Ctrl+ПКМ по метке, которую Work Tab считает заголовком. Прямоугольник столбца
+        /// наклонную метку пропускает, а повтор того же щелчка столбец ещё раз не обнуляет.
+        /// </summary>
+        static bool WantClearHeader(Rect rect)
+        {
+            ExpireHeaderGesture();
+            if (headerGestureHandled || !ClearGesture() || !ClickIsDown() || !HeaderHovered(rect))
+            {
+                return false;
+            }
+
+            headerGestureHandled = true;
+            return true;
+        }
+
+        static bool ClearGesture()
+        {
+            return KebabTweaksSettings.IsWorkTabSearchClearHotkeyEnabled()
                 && !ShiftHeld()
-                && CtrlHeld();
+                && CtrlHeld()
+                && Event.current != null
+                && Event.current.button == 1;
+        }
+
+        static bool ClickIsDown()
+        {
+            Event current = Event.current;
+            return current != null && current.type == EventType.MouseDown;
+        }
+
+        static void ExpireHeaderGesture()
+        {
+            Event current = Event.current;
+            if (!headerGestureHandled || current == null)
+            {
+                return;
+            }
+
+            if (current.type == EventType.Layout || current.type == EventType.Repaint)
+            {
+                headerGestureHandled = false;
+            }
+        }
+
+        /// <summary>
+        /// The label hit test Work Tab uses for the current header mode. A missing test
+        /// falls back to the rectangle the caller passed.
+        ///
+        /// Проверка попадания в метку, которой Work Tab пользуется в текущем режиме заголовка.
+        /// Если проверки нет, остаётся прямоугольник, который передал вызывающий.
+        /// </summary>
+        static bool HeaderHovered(Rect rect)
+        {
+            if (headerHovered == null)
+            {
+                return Mouse.IsOver(rect);
+            }
+
+            try
+            {
+                object value = headerHovered.Invoke(null, new object[] { rect });
+                if (value is bool hovered)
+                {
+                    return hovered;
+                }
+            }
+            catch (Exception)
+            {
+                headerHovered = null;
+            }
+
+            return Mouse.IsOver(rect);
+        }
+
+        static bool IsPatchedWorkColumn(PawnColumnWorker worker)
+        {
+            return (workTypeWorkerType != null && workTypeWorkerType.IsInstanceOfType(worker))
+                || (giverWorkerType != null && giverWorkerType.IsInstanceOfType(worker));
+        }
+
+        static void InstallHeaderClick(Harmony harmony)
+        {
+            if (headerClickPatched || harmony == null)
+            {
+                return;
+            }
+
+            workHeaderClicked = AccessTools.Method(
+                typeof(PawnColumnWorker_WorkPriority),
+                "HeaderClicked",
+                new[] { typeof(Rect), typeof(PawnTable) });
+            if (workHeaderClicked == null)
+            {
+                return;
+            }
+
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.FlattenHierarchy;
+            MethodInfo hovered = workTypeWorkerType?.GetMethod(
+                "IsInteractableHeaderHovered",
+                flags,
+                null,
+                new[] { typeof(Rect) },
+                null);
+            headerHovered = hovered != null && hovered.ReturnType == typeof(bool) ? hovered : null;
+            harmony.Patch(
+                workHeaderClicked,
+                prefix: new HarmonyMethod(typeof(WorkTabSearchFeatures), nameof(WorkHeaderClicked_Prefix))
+                {
+                    priority = Priority.First
+                });
+            headerClickPatched = true;
+        }
+
+        static void UnpatchHeaderClick(Harmony harmony)
+        {
+            if (!headerClickPatched || harmony == null || workHeaderClicked == null)
+            {
+                headerClickPatched = false;
+                return;
+            }
+
+            try
+            {
+                harmony.Unpatch(workHeaderClicked, HarmonyPatchType.Prefix, harmony.Id);
+            }
+            catch (Exception)
+            {
+                // A failed unpatch must not take down the search hooks already installed.
+            }
+
+            headerClickPatched = false;
         }
 
         static bool CanClear(Pawn pawn)
@@ -1994,15 +2200,6 @@ namespace HSK.KebabTweaks
         static bool ShiftHeld()
         {
             return Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-        }
-
-        static bool RightClick(Rect rect)
-        {
-            Event current = Event.current;
-            return current != null
-                && current.type == EventType.MouseDown
-                && current.button == 1
-                && Mouse.IsOver(rect);
         }
 
         static void UseClick()

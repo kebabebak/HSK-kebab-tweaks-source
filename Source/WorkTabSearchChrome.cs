@@ -210,6 +210,7 @@ namespace HSK.KebabTweaks
         static WorkTabSaveRecord session;
         static string loadedSaveName;
         static string loadingSaveName;
+        static bool scenarioStartPending;
         static Game boundGame;
         static string savingName;
         static DateTime savingStamp;
@@ -281,6 +282,7 @@ namespace HSK.KebabTweaks
                         typeof(WorkTabSearchFeatures), nameof(HideHeader_Prefix)));
                     harmony.Patch(hideGiverHeader, prefix: new HarmonyMethod(
                         typeof(WorkTabSearchFeatures), nameof(HideHeader_Prefix)));
+                    InstallHeaderClick(harmony);
                     HideColumnInstalled = true;
                 }
                 else
@@ -551,14 +553,16 @@ namespace HSK.KebabTweaks
 
         /// <summary>
         /// Alt+left-click on a work header hides or restores that column and does not also sort
-        /// or assign the column. Shift or Ctrl keeps Work Tab's own click.
+        /// or assign the column. Shift or Ctrl keeps Work Tab's own click. The hover is the
+        /// label Work Tab tests, so a slanted title still counts.
         ///
         /// Alt+ЛКМ по заголовку работы скрывает или возвращает столбец и заодно не сортирует
         /// и не назначает столбец. Shift или Ctrl оставляют собственный щелчок Work Tab.
+        /// Наведение - метка, которую проверяет Work Tab, поэтому наклонный заголовок тоже считается.
         /// </summary>
         public static void HideHeader_Prefix(object __instance, Rect headerRect)
         {
-            if (!WantHide(headerRect))
+            if (!WantHideHeader(headerRect))
             {
                 return;
             }
@@ -595,13 +599,14 @@ namespace HSK.KebabTweaks
 
         /// <summary>
         /// Remembers the file this load will open and puts that file's page count in place before
-        /// the colony, including Work Tab, is read.
+        /// the colony, including Work Tab, is read. A file load is not a scenario start.
         ///
         /// Запоминает файл, который откроет эта загрузка, и ставит число страниц этого файла до
-        /// чтения колонии, включая Work Tab.
+        /// чтения колонии, включая Work Tab. Загрузка файла - не старт сценария.
         /// </summary>
         public static void LoadFromFile_Prefix(string fileName)
         {
+            scenarioStartPending = false;
             loadingSaveName = fileName;
             PublishSavedPageCount(fileName);
         }
@@ -609,12 +614,15 @@ namespace HSK.KebabTweaks
         /// <summary>
         /// Puts the page count in place again at the start of the game read. The main menu draws
         /// 0 while the file is still opening, and that 0 must not be the count the colony loads with.
+        /// A game load is not a scenario start.
         ///
         /// Ещё раз ставит число страниц в начале чтения игры. Главное меню рисует 0, пока файл ещё
         /// открывается, и этот 0 не должен быть числом, с которым загружается колония.
+        /// Загрузка игры - не старт сценария.
         /// </summary>
         public static void GameLoad_Prefix()
         {
+            scenarioStartPending = false;
             if (loadingSaveName.NullOrEmpty())
             {
                 loadingSaveName = Current.Game?.InitData?.gameToLoad;
@@ -624,13 +632,17 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
-        /// A new colony is not the file whose load just failed. Its page count stays 0.
+        /// Marks a new scenario, including a dev quickstart. The live page count is filled from
+        /// the start-page setting when that session opens. A failed load's file name is cleared.
         ///
-        /// Новая колония - не тот файл, чья загрузка только что не удалась. Её число страниц остаётся 0.
+        /// Отмечает новый сценарий, включая быстрый старт разработчика. Живое число страниц
+        /// заполняется из настройки стартовых страниц, когда открывается эта сессия. Имя файла
+        /// неудавшейся загрузки стирается.
         /// </summary>
         public static void InitNewGame_Prefix()
         {
             loadingSaveName = null;
+            scenarioStartPending = true;
         }
 
         /// <summary>
@@ -1200,6 +1212,8 @@ namespace HSK.KebabTweaks
                 return;
             }
 
+            scenarioStartPending = false;
+
             boundGame = Current.Game;
 
             WorkTabSaveRecord stored = FindSave(name);
@@ -1230,6 +1244,15 @@ namespace HSK.KebabTweaks
             Notify(WorkTabInstance());
         }
 
+        /// <summary>
+        /// Opens a colony that has no stored pages. A new scenario, including a dev quickstart,
+        /// copies the start-page setting into the live count. A loaded file with no stored pages
+        /// stays at 0.
+        ///
+        /// Открывает колонию без записанных страниц. Новый сценарий, включая быстрый старт
+        /// разработчика, копирует настройку стартовых страниц в живое число. Загруженный файл
+        /// без записанных страниц остаётся на 0.
+        /// </summary>
         static void StartSession(string saveName)
         {
             session = new WorkTabSaveRecord();
@@ -1237,7 +1260,18 @@ namespace HSK.KebabTweaks
             loadedSaveName = saveName;
             hiddenKeys.Clear();
             showingHiddenLive = false;
-            KebabTweaksSettings.WorkTabExtraPages = 0;
+            int pages = 0;
+            if (saveName.NullOrEmpty() && scenarioStartPending)
+            {
+                pages = Mathf.Clamp(
+                    KebabTweaksSettings.WorkTabExtraPagesAtStart,
+                    KebabTweaksSettings.MinWorkTabExtraPages,
+                    KebabTweaksSettings.MaxWorkTabExtraPages);
+            }
+
+            scenarioStartPending = false;
+            session.extraPages = pages;
+            KebabTweaksSettings.WorkTabExtraPages = pages;
             KebabTweaksSettings.WorkTabExtraPages_Buffer = null;
             Notify(WorkTabInstance());
         }
@@ -1719,7 +1753,7 @@ namespace HSK.KebabTweaks
             return def?.defName == null ? null : "g:" + def.defName;
         }
 
-        static bool WantHide(Rect rect)
+        static bool HideGesture()
         {
             if (!HideColumnInstalled || !KebabTweaksSettings.IsWorkTabSearchHideColumnEnabled())
             {
@@ -1732,10 +1766,26 @@ namespace HSK.KebabTweaks
             }
 
             Event current = Event.current;
-            return current != null
-                && current.type == EventType.MouseDown
-                && current.button == 0
-                && Mouse.IsOver(rect);
+            return current != null && current.button == 0;
+        }
+
+        /// <summary>
+        /// Alt+left-click on the label Work Tab treats as the header. The column rectangle
+        /// misses a slanted label, and a second pass of the same click does not toggle again.
+        ///
+        /// Alt+ЛКМ по метке, которую Work Tab считает заголовком. Прямоугольник столбца
+        /// наклонную метку пропускает, а повтор того же щелчка столбец ещё раз не переключает.
+        /// </summary>
+        static bool WantHideHeader(Rect rect)
+        {
+            ExpireHeaderGesture();
+            if (headerGestureHandled || !HideGesture() || !ClickIsDown() || !HeaderHovered(rect))
+            {
+                return false;
+            }
+
+            headerGestureHandled = true;
+            return true;
         }
 
         static bool AltHeld()
