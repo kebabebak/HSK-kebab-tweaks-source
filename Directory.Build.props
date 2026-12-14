@@ -1,0 +1,13 @@
+<Project>
+  <!-- Must load before Microsoft.Common.props so each csproj gets its own obj tree.
+       The projects share AssemblyName HSKKebabTweaks. A shared obj\Release lets one
+       configuration overwrite the other's intermediates.
+       Exclude all obj\** from Compile so sibling project attributes are not double-compiled.
+       Normal build is HSKKebabTweaks.csproj into 1.7. The 1.5 and 1.6 projects refuse to build
+       unless AllowFrozenVersionBuild is set. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(MSBuildProjectDirectory)\obj\$(MSBuildProjectName)\</MSBuildProjectExtensionsPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

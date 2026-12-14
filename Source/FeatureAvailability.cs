@@ -67,6 +67,7 @@ namespace HSK.KebabTweaks
         public const string AnomalyEsp = "AnomalyEspFleeFixFeatures";
         public const string ToggleableReadouts = "ToggleableReadoutsGuiFixFeatures";
         public const string MonumentMaterials = "MonumentMaterialOnMapPatchFeatures";
+        public const string WorkTabSearch = "WorkTabSearchFeatures";
         public const string FactionBombardment = "FactionBombardmentOneSideFixFeatures";
         public const string TurretUndraftLastShot = "TurretUndraftLastShotFixFeatures";
         public const string HugsLibLogPath = "HugsLibLogPathFixFeatures";

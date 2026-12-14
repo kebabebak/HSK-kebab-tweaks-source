@@ -93,12 +93,11 @@ namespace HSK.KebabTweaks
                 int sowWorkGivers = DefDatabase<WorkGiverDef>.AllDefsListForReading
                     .Count(SowWorkCutSuppression.IsSowWorkGiver);
                 Log.Message(
-                    $"[GrowerCutTreesPatch] Loaded (verbose logging {(KebabTweaksSettings.GrowerCutTreesEnableLogging ? "ON" : "OFF")}, " +
+                    "[GrowerCutTreesPatch] Loaded (" +
                     $"WorkTab={(GrowerCutTreesModCompatibility.IsWorkTabLoaded() ? "ON" : "OFF")}, " +
                     $"SeedsPlease={(GrowerCutTreesModCompatibility.IsSeedsPleaseLoaded() ? "ON" : "OFF")}, " +
                     $"GrowerCutPlants priorityInType={GrowerCutPlantsDef?.priorityInType.ToString() ?? "missing"}). " +
-                    $"{sowWorkGivers} farmer sow work giver def(s) route cuts through GrowerCutPlants. " +
-                    "Enable logging in mod settings for growing-zone cut/sow traces.");
+                    $"{sowWorkGivers} farmer sow work giver def(s) route cuts through GrowerCutPlants.");
             }
             catch (Exception ex)
             {
@@ -1259,18 +1258,10 @@ namespace HSK.KebabTweaks
     {
         public static void Message(string text)
         {
-            if (KebabTweaksSettings.GrowerCutTreesEnableLogging)
-            {
-                Log.Message(text);
-            }
         }
 
         public static void Warning(string text)
         {
-            if (KebabTweaksSettings.GrowerCutTreesEnableLogging)
-            {
-                Log.Warning(text);
-            }
         }
     }
 }

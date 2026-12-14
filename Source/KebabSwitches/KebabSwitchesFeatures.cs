@@ -47,6 +47,7 @@ namespace HSK.KebabTweaks.KebabSwitches
                 SuppressAlertPatch.Apply(harmony);
                 StorytellerFrenzyConditionPatch.Apply(harmony);
                 SurvivalToolNeedPatch.Apply(harmony);
+                WildPredatorArrivalNotice.Apply(harmony);
 
                 int enabledScreenSuppress = 0;
                 foreach (SuppressibleScreenMessageEntry entry in SuppressibleScreenMessages.All)
@@ -63,6 +64,7 @@ namespace HSK.KebabTweaks.KebabSwitches
                     $"Letter suppress checkboxes ON={KebabTweaksSettings.SuppressedLetterCount}/{SuppressibleLetters.All.Length}, " +
                     $"Alert suppress checkboxes ON={KebabTweaksSettings.SuppressedAlertCount}/{SuppressibleAlerts.All.Length}, " +
                     $"tool-need ON={ToolNeedIgnore.SuppressedCount()}/{ToolNeedIgnore.All.Length}, " +
+                    $"wild predators nearby={(KebabTweaksSettings.AddWildPredatorsNearbyMessage ? "ON" : "OFF")}, " +
                     $"tracked message variants={ScreenMessageSuppressFilter.TrackedVariantCount}, " +
                     $"tracked letter variants={LetterSuppressFilter.TrackedVariantCount}).");
             }

@@ -501,7 +501,6 @@ namespace HSK.KebabTweaks
 
             Bool(list, "grower", () => KebabTweaksSettings.EnableGrowerCutTrees,
                 () => !FixSymptomProbe.IsGrowerCutTreesPatchLeftover());
-            Bool(list, "grower:log", () => KebabTweaksSettings.GrowerCutTreesEnableLogging, false);
 
             Bool(list, "corpses", () => KebabTweaksSettings.EnableStartingCorpsesNoHaul, true);
             Mode(list, "corpses:mark", () => KebabTweaksSettings.StartingCorpseMarkMode,
@@ -514,6 +513,14 @@ namespace HSK.KebabTweaks
             Bool(list, "arch-search", () => KebabTweaksSettings.EnableArchitectSearchResearchPatch,
                 () => !FixSymptomProbe.IsArchitectSearchResearchPatchLeftover());
             Bool(list, "monument-mat", () => KebabTweaksSettings.EnableMonumentMaterialOnMapPatch, true);
+            Bool(list, "work-search", () => KebabTweaksSettings.EnableWorkTabSearch, true);
+            Bool(list, "work-search:clear", () => KebabTweaksSettings.EnableWorkTabSearchClearHotkey, true);
+            Bool(list, "work-search:scroll", () => KebabTweaksSettings.EnableWorkTabSearchScrollHotkey, true);
+            Bool(list, "work-search:hide", () => KebabTweaksSettings.EnableWorkTabSearchHideColumn, true);
+            Bool(list, "work-search:top", () => KebabTweaksSettings.EnableWorkTabSearchAlignTop, true);
+            Bool(list, "work-search:gaps", () => KebabTweaksSettings.EnableWorkTabSearchTightColumns, true);
+            Int(list, "work-search:pages", () => KebabTweaksSettings.WorkTabExtraPages,
+                KebabTweaksSettings.DefaultWorkTabExtraPages);
             Bool(list, "patch-obsolete", () => KebabTweaksSettings.EnableObsoletePatches, false);
             Bool(list, "patch-obsolete:keep", () => KebabTweaksSettings.DoNotResetObsoletePatchesOnReload, false);
 
@@ -560,7 +567,6 @@ namespace HSK.KebabTweaks
 
             Bool(list, "uf-fill", () => KebabTweaksSettings.EnableUfFillExtraIngredientsFix,
                 () => !FixSymptomProbe.IsUfFillFixLeftover());
-            Bool(list, "uf-fill:cap", () => KebabTweaksSettings.EnableUfFillCapPickupToBillCount, true);
             Bool(list, "burn", () => KebabTweaksSettings.EnableBurnWeaponBillFix,
                 () => !FixSymptomProbe.IsBurnWeaponBillFixLeftover());
             Bool(list, "breach", () => KebabTweaksSettings.EnableBreachAxeWorkAmountFix,
@@ -619,6 +625,7 @@ namespace HSK.KebabTweaks
             Bool(list, "obsolete:keep", () => KebabTweaksSettings.DoNotResetObsoleteFixesOnReload, false);
 
             Bool(list, "notify:log", () => KebabTweaksSettings.KebabSwitchesEnableLogging, false);
+            Bool(list, "notify:predators", () => KebabTweaksSettings.AddWildPredatorsNearbyMessage, true);
             Msg(list, "filled-map", () => KebabTweaksSettings.SuppressFilledMapMessage);
             Msg(list, "gave-birth", () => KebabTweaksSettings.SuppressGaveBirthMessage);
             Msg(list, "animal-pregnant", () => KebabTweaksSettings.SuppressAnimalIsPregnantMessage);

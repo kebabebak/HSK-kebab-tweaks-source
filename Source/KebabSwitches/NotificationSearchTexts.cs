@@ -138,7 +138,7 @@ namespace HSK.KebabTweaks.KebabSwitches
                 ScreenQuads[entry] = quad;
             }
 
-            return QuadHits(quad, query);
+            return Remember(ScreenHitCache, entry, query, quad);
         }
 
         public static bool Matches(SuppressibleLetterEntry entry, string query)
@@ -154,7 +154,7 @@ namespace HSK.KebabTweaks.KebabSwitches
                 LetterQuads[entry] = quad;
             }
 
-            return QuadHits(quad, query);
+            return Remember(LetterHitCache, entry, query, quad);
         }
 
         public static bool Matches(SuppressibleAlertEntry entry, string query)
@@ -170,7 +170,7 @@ namespace HSK.KebabTweaks.KebabSwitches
                 AlertQuads[entry] = quad;
             }
 
-            return QuadHits(quad, query);
+            return Remember(AlertHitCache, entry, query, quad);
         }
 
         public static bool Matches(ToolNeedEntry entry, string query)
@@ -186,7 +186,7 @@ namespace HSK.KebabTweaks.KebabSwitches
                 ToolNeedQuads[entry] = quad;
             }
 
-            return QuadHits(quad, query);
+            return Remember(ToolHitCache, entry, query, quad);
         }
 
         private struct SearchQuad
@@ -208,6 +208,22 @@ namespace HSK.KebabTweaks.KebabSwitches
 
         private static readonly Dictionary<ToolNeedEntry, SearchQuad> ToolNeedQuads =
             new Dictionary<ToolNeedEntry, SearchQuad>();
+
+        private static readonly Dictionary<SuppressibleScreenMessageEntry, bool> ScreenHitCache =
+            new Dictionary<SuppressibleScreenMessageEntry, bool>();
+
+        private static readonly Dictionary<SuppressibleLetterEntry, bool> LetterHitCache =
+            new Dictionary<SuppressibleLetterEntry, bool>();
+
+        private static readonly Dictionary<SuppressibleAlertEntry, bool> AlertHitCache =
+            new Dictionary<SuppressibleAlertEntry, bool>();
+
+        private static readonly Dictionary<ToolNeedEntry, bool> ToolHitCache =
+            new Dictionary<ToolNeedEntry, bool>();
+
+        private static string hitQuery;
+        private static string foldedQuerySource;
+        private static string foldedQueryText = string.Empty;
 
         private static readonly string[] FoodCauseKeys =
         {
@@ -302,6 +318,50 @@ namespace HSK.KebabTweaks.KebabSwitches
             {
                 quad.GameEnglish = quad.GameRussian;
             }
+
+            FoldStored(ref quad);
+        }
+
+        /// <summary>
+        /// Folds each of the four lists once. Later checks reuse that text until the query changes.
+        ///
+        /// Схлопывает каждый из четырёх списков один раз. Дальше проверка берёт этот текст, пока
+        /// не сменится запрос.
+        /// </summary>
+        private static void FoldStored(ref SearchQuad quad)
+        {
+            quad.DisplayedEnglish = KeyedSuppressMatcher.Normalize(quad.DisplayedEnglish);
+            quad.DisplayedRussian = KeyedSuppressMatcher.Normalize(quad.DisplayedRussian);
+            quad.GameEnglish = KeyedSuppressMatcher.Normalize(quad.GameEnglish);
+            quad.GameRussian = KeyedSuppressMatcher.Normalize(quad.GameRussian);
+        }
+
+        /// <summary>
+        /// Remembers whether this row matched the current query. The same query does not scan the
+        /// row again. An empty query never reaches this method.
+        ///
+        /// Запоминает, совпала ли эта строка с текущим запросом. Тот же запрос строку больше не
+        /// просматривает. Пустой запрос сюда не попадает.
+        /// </summary>
+        private static bool Remember<T>(Dictionary<T, bool> cache, T entry, string query, SearchQuad quad)
+        {
+            if (!string.Equals(hitQuery, query, StringComparison.Ordinal))
+            {
+                hitQuery = query;
+                ScreenHitCache.Clear();
+                LetterHitCache.Clear();
+                AlertHitCache.Clear();
+                ToolHitCache.Clear();
+            }
+
+            if (cache.TryGetValue(entry, out bool cached))
+            {
+                return cached;
+            }
+
+            bool hit = QuadHits(quad, query);
+            cache[entry] = hit;
+            return hit;
         }
 
         private static bool QuadHits(SearchQuad quad, string query)
@@ -312,21 +372,32 @@ namespace HSK.KebabTweaks.KebabSwitches
                 || Hit(quad.GameRussian, query);
         }
 
-        private static bool Hit(string haystack, string query)
+        private static bool Hit(string foldedHay, string query)
         {
-            if (haystack.NullOrEmpty() || query.NullOrEmpty())
+            if (foldedHay.NullOrEmpty())
             {
                 return false;
             }
 
-            string foldedHay = KeyedSuppressMatcher.Normalize(haystack);
-            string foldedQuery = KeyedSuppressMatcher.Normalize(query);
-            if (foldedQuery.Length == 0)
+            string folded = FoldedQuery(query);
+            if (folded.Length == 0)
             {
                 return false;
             }
 
-            return foldedHay.IndexOf(foldedQuery, StringComparison.OrdinalIgnoreCase) >= 0;
+            return foldedHay.IndexOf(folded, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static string FoldedQuery(string query)
+        {
+            if (string.Equals(query, foldedQuerySource, StringComparison.Ordinal))
+            {
+                return foldedQueryText;
+            }
+
+            foldedQuerySource = query;
+            foldedQueryText = KeyedSuppressMatcher.Normalize(query);
+            return foldedQueryText;
         }
 
         private static string DisplayedIn(string checkboxKey, bool english)

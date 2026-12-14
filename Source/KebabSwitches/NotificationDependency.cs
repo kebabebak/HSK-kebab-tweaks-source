@@ -17,6 +17,7 @@ namespace HSK.KebabTweaks.KebabSwitches
     /// (AquaponicBasinNotBreeding is the loaded class Alert_AquacultureBasinNotBreeding).
     /// Surgery failure needs Recipe_Surgery, the fallen monolith needs ThingDef VoidMonolith,
     /// and storyteller frenzy needs GameConditionDef StorytellerFrenzy or StorytellerFrenzyRandom.
+    /// GateEntered on 1.6 needs ThingDef PitGate with portal.enteredLetterLabel. LetterLabelGateEntered is not a keyed string there.
     /// A tool-need row needs SurvivalToolsLite.Alert_ColonistNeedsSurvivalTool and that StatDef.
     /// A hardcoded screen message stays available while Messages.Message itself exists.
     ///
@@ -26,6 +27,7 @@ namespace HSK.KebabTweaks.KebabSwitches
     /// (AquaponicBasinNotBreeding - это загруженный класс Alert_AquacultureBasinNotBreeding).
     /// Провалу операции нужен Recipe_Surgery, упавшему монолиту - ThingDef VoidMonolith,
     /// ярости рассказчика - GameConditionDef StorytellerFrenzy или StorytellerFrenzyRandom.
+    /// GateEntered в 1.6 нужен ThingDef PitGate с portal.enteredLetterLabel. Ключа LetterLabelGateEntered там нет.
     /// Строке инструмента нужны SurvivalToolsLite.Alert_ColonistNeedsSurvivalTool и этот StatDef.
     /// Жёсткое screen message остаётся доступным, пока есть сам Messages.Message.
     /// </summary>
@@ -189,6 +191,13 @@ namespace HSK.KebabTweaks.KebabSwitches
                 return DefDatabase<GameConditionDef>.GetNamedSilentFail("StorytellerFrenzy") != null
                     || DefDatabase<GameConditionDef>.GetNamedSilentFail("StorytellerFrenzyRandom") != null;
             }
+
+#if RIMWORLD_1_6
+            if (string.Equals(entry.Id, "GateEntered", StringComparison.Ordinal))
+            {
+                return PitGateEnteredLetterPresent();
+            }
+#endif
 
             if (entry.TranslationKey.NullOrEmpty())
             {
@@ -395,7 +404,11 @@ namespace HSK.KebabTweaks.KebabSwitches
                 if (!languageReady && !all[i].TranslationKey.NullOrEmpty()
                     && !all[i].IsSurgeryFailed
                     && !string.Equals(all[i].Id, "FallenMonolith", StringComparison.Ordinal)
-                    && !string.Equals(all[i].Id, "StorytellerFrenzy", StringComparison.Ordinal))
+                    && !string.Equals(all[i].Id, "StorytellerFrenzy", StringComparison.Ordinal)
+#if RIMWORLD_1_6
+                    && !string.Equals(all[i].Id, "GateEntered", StringComparison.Ordinal)
+#endif
+                    )
                 {
                     continue;
                 }
@@ -430,6 +443,19 @@ namespace HSK.KebabTweaks.KebabSwitches
                 }
             }
         }
+
+#if RIMWORLD_1_6
+        static bool PitGateEnteredLetterPresent()
+        {
+            ThingDef pitGate = DefDatabase<ThingDef>.GetNamedSilentFail("PitGate");
+            if (pitGate == null || pitGate.portal == null)
+            {
+                return false;
+            }
+
+            return !pitGate.portal.enteredLetterLabel.NullOrEmpty();
+        }
+#endif
 
         static void WarnIds(string key, string lead, List<string> ids)
         {

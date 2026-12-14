@@ -101,6 +101,9 @@ namespace HSK.KebabTweaks
         static bool architectInfoBoxLeftover;
         static bool rimatomicsHelProbed;
         static bool rimatomicsHelLeftover;
+        static bool rimatomicsHelWalksAllThings;
+        static bool rimatomicsHelScanUnrecognized;
+        static MethodInfo rimatomicsHelScanMethod;
         static bool diseaseComplicationProbed;
         static bool diseaseComplicationLeftover;
         static bool traitGainProbed;
@@ -254,6 +257,32 @@ namespace HSK.KebabTweaks
         {
             Ensure();
             return rimatomicsHelLeftover;
+        }
+
+        /// <summary>
+        /// The loaded SK.Rimatomic_BetterHEL.TryFindNewTarget that still calls ListerThings.get_AllThings.
+        /// Null when that call is gone, the method is missing, or the body could not be read.
+        ///
+        /// Загруженный SK.Rimatomic_BetterHEL.TryFindNewTarget, который ещё вызывает ListerThings.get_AllThings.
+        /// Null, если этого вызова нет, метод пропал или тело не прочиталось.
+        /// </summary>
+        public static MethodInfo RimatomicsHelAllThingsMethod()
+        {
+            Ensure();
+            return rimatomicsHelWalksAllThings ? rimatomicsHelScanMethod : null;
+        }
+
+        /// <summary>
+        /// True when Rimatomics is loaded and the HSK scan is neither the AllThings walk nor the
+        /// MeteorIncoming / RazorRainIncoming ThingsOfDef pair. The skip prefix must not be installed.
+        ///
+        /// Истина, когда Rimatomics загружен, а обход HSK - не AllThings и не пара ThingsOfDef для
+        /// MeteorIncoming / RazorRainIncoming. Prefix, который пропускает метод, ставить нельзя.
+        /// </summary>
+        public static bool RimatomicsHelScanUnrecognized()
+        {
+            Ensure();
+            return rimatomicsHelScanUnrecognized;
         }
 
         public static bool IsDiseaseComplicationFixLeftover()
@@ -581,7 +610,22 @@ namespace HSK.KebabTweaks
             }
 
             rimatomicsHelProbed = true;
-            rimatomicsHelLeftover = ProbeRimatomicsHelClosed();
+            rimatomicsHelLeftover = false;
+            rimatomicsHelWalksAllThings = false;
+            rimatomicsHelScanUnrecognized = false;
+            rimatomicsHelScanMethod = null;
+            try
+            {
+                ReadRimatomicsHelScan();
+            }
+            catch (Exception ex)
+            {
+                rimatomicsHelLeftover = false;
+                rimatomicsHelWalksAllThings = false;
+                rimatomicsHelScanMethod = null;
+                rimatomicsHelScanUnrecognized = AccessTools.TypeByName(RimatomicsHelTypeName) != null;
+                Log.Warning("[HSK kebab tweaks] High-energy laser frame rate probe failed: " + ex.GetType().Name);
+            }
         }
 
         static void ProbeArchitectSearchResearchIfNeeded()
@@ -730,36 +774,180 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
-        /// Closed when Rimatomics Building_HEL is loaded and SK.Rimatomic_BetterHEL.TryFindNewTarget
-        /// is missing or its IL does not call ListerThings.get_AllThings. Alive when that call is
-        /// still there. Rimatomics absent stays current so the row is veiled, not Obsolete.
+        /// Closed only when Building_HEL is loaded and one SK.Rimatomic_BetterHEL.TryFindNewTarget
+        /// passes a ref LocalTargetInfo, its body reads, it loads SK.ThingDefOfLocal.MeteorIncoming
+        /// and RazorRainIncoming, it calls ListerThings.ThingsOfDef, and it does not call
+        /// ListerThings.get_AllThings. Any other shape stays current. A missing method is not Closed.
         ///
-        /// Closed, если Rimatomics Building_HEL загружен, а SK.Rimatomic_BetterHEL.TryFindNewTarget
-        /// отсутствует или его IL не вызывает ListerThings.get_AllThings. Alive, если этот вызов
-        /// ещё есть. Без Rimatomics строка остаётся актуальной и затемняется, а не уходит в «Устаревшие».
+        /// Closed только когда Building_HEL загружен и один SK.Rimatomic_BetterHEL.TryFindNewTarget
+        /// принимает ref LocalTargetInfo, тело читается, грузит SK.ThingDefOfLocal.MeteorIncoming
+        /// и RazorRainIncoming, вызывает ListerThings.ThingsOfDef и не вызывает
+        /// ListerThings.get_AllThings. Любая другая форма остаётся актуальной. Пропавший метод не Closed.
         /// </summary>
-        static bool ProbeRimatomicsHelClosed()
+        static void ReadRimatomicsHelScan()
         {
             if (AccessTools.TypeByName(RimatomicsHelTypeName) == null)
             {
-                return false;
+                return;
             }
 
             Type better = AccessTools.TypeByName(RimatomicsBetterHelTypeName);
-            MethodInfo method = better == null
-                ? null
-                : AccessTools.Method(better, RimatomicsBetterHelMethodName);
-            if (method == null)
+            if (better == null)
             {
-                return true;
+                return;
             }
 
-            if (method.GetMethodBody() == null)
+            MethodInfo method = DeclaredMethod(better, RimatomicsBetterHelMethodName);
+            if (method == null || !HasRefLocalTarget(method))
             {
-                return false;
+                rimatomicsHelScanUnrecognized = true;
+                return;
             }
 
-            return !MethodCalls(method, typeof(ListerThings), "get_AllThings");
+            byte[] il = method.GetMethodBody()?.GetILAsByteArray();
+            if (il == null)
+            {
+                rimatomicsHelScanUnrecognized = true;
+                return;
+            }
+
+            bool walksAllThings = false;
+            bool callsThingsOfDef = false;
+            bool loadsMeteor = false;
+            bool loadsRazor = false;
+            if (!TryReadHelScanCalls(method, il, ref walksAllThings, ref callsThingsOfDef, ref loadsMeteor, ref loadsRazor))
+            {
+                rimatomicsHelScanUnrecognized = true;
+                return;
+            }
+
+            if (walksAllThings)
+            {
+                rimatomicsHelWalksAllThings = true;
+                rimatomicsHelScanMethod = method;
+                return;
+            }
+
+            if (callsThingsOfDef && loadsMeteor && loadsRazor)
+            {
+                rimatomicsHelLeftover = true;
+                return;
+            }
+
+            rimatomicsHelScanUnrecognized = true;
+        }
+
+        /// <summary>
+        /// Reads call and static-field tokens. False when an instruction length is not known,
+        /// so a later rewrite is not treated as the ThingsOfDef pair.
+        ///
+        /// Читает токены вызовов и статических полей. Ложь, если длина инструкции неизвестна,
+        /// чтобы поздняя перепись не сошла за пару ThingsOfDef.
+        /// </summary>
+        static bool TryReadHelScanCalls(
+            MethodInfo method,
+            byte[] il,
+            ref bool walksAllThings,
+            ref bool callsThingsOfDef,
+            ref bool loadsMeteor,
+            ref bool loadsRazor)
+        {
+            int index = 0;
+            while (index < il.Length)
+            {
+                if (!TryInstructionLength(il, index, out int length))
+                {
+                    return false;
+                }
+
+                byte op = il[index];
+                if ((op == 0x28 || op == 0x6F) && length >= 5)
+                {
+                    NoteHelCall(method.Module, il, index, ref walksAllThings, ref callsThingsOfDef);
+                }
+                else if (op == 0x7E && length >= 5)
+                {
+                    NoteHelField(method.Module, il, index, ref loadsMeteor, ref loadsRazor);
+                }
+
+                index += length;
+            }
+
+            return true;
+        }
+
+        static void NoteHelCall(
+            Module module,
+            byte[] il,
+            int index,
+            ref bool walksAllThings,
+            ref bool callsThingsOfDef)
+        {
+            try
+            {
+                MethodBase resolved = module.ResolveMethod(BitConverter.ToInt32(il, index + 1));
+                if (resolved == null || !IsListerThings(resolved.DeclaringType))
+                {
+                    return;
+                }
+
+                if (resolved.Name == "get_AllThings")
+                {
+                    walksAllThings = true;
+                }
+                else if (resolved.Name == nameof(ListerThings.ThingsOfDef))
+                {
+                    callsThingsOfDef = true;
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        static void NoteHelField(Module module, byte[] il, int index, ref bool loadsMeteor, ref bool loadsRazor)
+        {
+            try
+            {
+                FieldInfo resolved = module.ResolveField(BitConverter.ToInt32(il, index + 1));
+                if (resolved == null || resolved.DeclaringType == null ||
+                    resolved.DeclaringType.FullName != "SK.ThingDefOfLocal")
+                {
+                    return;
+                }
+
+                if (resolved.Name == "MeteorIncoming")
+                {
+                    loadsMeteor = true;
+                }
+                else if (resolved.Name == "RazorRainIncoming")
+                {
+                    loadsRazor = true;
+                }
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        static bool IsListerThings(Type type)
+        {
+            return type == typeof(ListerThings) || (type != null && type.FullName == "Verse.ListerThings");
+        }
+
+        static bool HasRefLocalTarget(MethodInfo method)
+        {
+            ParameterInfo[] parameters = method.GetParameters();
+            Type byRef = typeof(LocalTargetInfo).MakeByRefType();
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                if (parameters[i].ParameterType == byRef)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -2246,6 +2434,8 @@ namespace HSK.KebabTweaks
                 " HugsLibLog=" + hugsLibLogPathLeftover +
                 " ArchitectInfoBox=" + architectInfoBoxLeftover +
                 " RimatomicsHel=" + rimatomicsHelLeftover +
+                " RimatomicsHelWalks=" + rimatomicsHelWalksAllThings +
+                " RimatomicsHelUnrecognized=" + rimatomicsHelScanUnrecognized +
                 " DiseaseComplication=" + diseaseComplicationLeftover +
                 " TraitGain=" + traitGainLeftover +
                 " SoldPawnExit=" + soldPawnExitLeftover +

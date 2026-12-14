@@ -458,6 +458,11 @@ namespace HSK.KebabTweaks
                     KebabTweaksSettings.IsMonumentMaterialOnMapPatchEnabled(), null,
                     FeatureAvailability.MonumentMaterials,
                     () => MonumentMaterialOnMapPatchFeatures.Apply(harmony));
+                WorkTabSearchFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedWorkTabSearch,
+                    KebabTweaksSettings.IsWorkTabSearchEnabled(), null,
+                    FeatureAvailability.WorkTabSearch,
+                    () => WorkTabSearchFeatures.Apply(harmony));
 
                 Log.Message("[HSK kebab tweaks] Feature apply pass finished.");
             }

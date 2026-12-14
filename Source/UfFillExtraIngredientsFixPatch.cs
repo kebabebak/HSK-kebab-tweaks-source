@@ -18,8 +18,8 @@ namespace HSK.KebabTweaks
     /// because of mass, so they finish the fill. The job loops: walk to the building, abort, try again.
     ///
     /// Fix: Soft-optional Prefix on CommitIngredients reduces job.placedThings counts to the
-    /// recipe requirement so validate/commit can finish. Optional cap clamps TryStartCarry and
-    /// prunes the FillUF ingredient queue so extras never leave the source stack. Skips when
+    /// recipe requirement so validate/commit can finish. Pickup is clamped to the bill need and
+    /// the FillUF ingredient queue is pruned so extras never leave the source stack. Skips when
     /// Universal Fermenter is absent.
     ///
     /// Проблема: JobDriver_FillUF.CommitIngredients в UniversalFermenterSK отменяет работу, если
@@ -30,8 +30,8 @@ namespace HSK.KebabTweaks
     /// Цикл: дойти до здания, обрыв, снова попытка.
     ///
     /// Исправление: Soft-optional Prefix на CommitIngredients уменьшает count в job.placedThings
-    /// до нормы рецепта, чтобы проверка/запись прошли. Опция ограничения забора обрезает
-    /// TryStartCarry и очередь ингредиентов FillUF, чтобы лишнее не уходило из исходного стака.
+    /// до нормы рецепта, чтобы проверка/запись прошли. Забор обрезается до нормы задания, очередь
+    /// ингредиентов FillUF чистится, чтобы лишнее не уходило из исходного стака.
     /// Без Universal Fermenter патч пропускается.
     /// </summary>
     public static class UfFillExtraIngredientsFixFeatures
@@ -101,9 +101,7 @@ namespace HSK.KebabTweaks
                         nameof(JobDriver_DoBill_JumpToCollect_UfFillCap_Patch.Postfix)));
             }
 
-            Log.Message(
-                "[HSK kebab tweaks] Fermenter fill amounts fix loaded (cap pickup " +
-                $"{(KebabTweaksSettings.EnableUfFillCapPickupToBillCount ? "ON" : "OFF")}).");
+            Log.Message("[HSK kebab tweaks] Fermenter fill amounts fix loaded.");
         }
     }
 
@@ -289,8 +287,7 @@ namespace HSK.KebabTweaks
 
         public static bool CapEnabled()
         {
-            return KebabTweaksSettings.IsUfFillExtraIngredientsFixEnabled()
-                && KebabTweaksSettings.EnableUfFillCapPickupToBillCount;
+            return KebabTweaksSettings.IsUfFillExtraIngredientsFixEnabled();
         }
 
         public static bool IsFillUfJob(Job job)

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>HSK.KebabTweaks</RootNamespace>
+    <AssemblyName>HSKKebabTweaks</AssemblyName>
+    <OutputPath>..\HSK kebab tweaks\1.5\Assemblies\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <DebugType>none</DebugType>
+    <FrozenVersionOutput>true</FrozenVersionOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Lib.Harmony" Version="2.3.3" ExcludeAssets="runtime" />
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.5.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Core_SK">
+      <HintPath>..\..\RimWorld\Mods\Core_SK\Assemblies\Core_SK.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="RefuseFrozenVersionOutput" BeforeTargets="ResolveAssemblyReferences;Build" Condition="'$(FrozenVersionOutput)' == 'true' and '$(AllowFrozenVersionBuild)' != 'true'">
+    <Error Text="HSK kebab tweaks 1.5 is frozen. Build HSKKebabTweaks.csproj for 1.7. Pass -p:AllowFrozenVersionBuild=true only when the user explicitly asked to rebuild 1.5." />
+  </Target>
+
+</Project>

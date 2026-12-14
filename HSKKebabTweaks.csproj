@@ -1,63 +1,31 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Configurations>Debug;Release;Release16</Configurations>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>HSK.KebabTweaks</RootNamespace>
     <AssemblyName>HSKKebabTweaks</AssemblyName>
-    <OutputPath>out\</OutputPath>
+    <OutputPath>..\HSK kebab tweaks\1.7\Assemblies\</OutputPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <DebugType>none</DebugType>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)' == 'Release16'">
-    <TargetFramework>net48</TargetFramework>
-    <KrafsRimworldRefVersion>1.6.*</KrafsRimworldRefVersion>
     <DefineConstants>RIMWORLD_1_6</DefineConstants>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)' != 'Release16'">
-    <TargetFramework>net48</TargetFramework>
-    <KrafsRimworldRefVersion>1.5.*</KrafsRimworldRefVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Lib.Harmony" Version="2.3.3" ExcludeAssets="runtime" />
-    <PackageReference Include="Krafs.Rimworld.Ref" Version="$(KrafsRimworldRefVersion)" />
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028" />
   </ItemGroup>
 
   <ItemGroup>
     <Reference Include="Core_SK">
-      <HintPath>libs\Core_SK.dll</HintPath>
+      <HintPath>..\..\RimWorld 1.7\Mods\Core_SK\Assemblies\Core_SK.dll</HintPath>
       <Private>false</Private>
     </Reference>
-  </ItemGroup>
-
-  <!-- 1.5 only: Take From Mending hard refs -->
-  <ItemGroup Condition="'$(Configuration)' != 'Release16'">
-    <Reference Include="HaulToBuilding">
-      <HintPath>libs\HaulToBuilding.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Mending">
-      <HintPath>libs\Mending.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(Configuration)' == 'Release16'">
-    <Compile Remove="Source\TakeFromMendingPatch.cs" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(Configuration)' != 'Release16'">
-    <Compile Remove="Source\BurnWeaponBillFixPatch.cs" />
-    <Compile Remove="Source\BreachAxeWorkAmountFixPatch.cs" />
-    <Compile Remove="Source\RawFungusBillFixPatch.cs" />
-    <Compile Remove="Source\AnomalyEspFleeFixPatch.cs" />
-    <Compile Remove="Source\StratumSolarRoofEnergyTabFixPatch.cs" />
   </ItemGroup>
 
 </Project>

@@ -17,8 +17,11 @@ namespace HSK.KebabTweaks
     ///
     /// Fix: While this fix is on, a prefix skips the HSK postfix body, and a postfix on Building_HEL.TryFindNewTarget
     /// checks only those two defs. A postfix alone cannot stop the HSK method: Harmony calls it on its own.
-    /// Soft-skips when Rimatomics is absent. When the loaded HSK method does not call ListerThings.get_AllThings,
-    /// the row is leftover and stays off unless the Obsolete section is on.
+    /// The prefix is installed only when that body still calls ListerThings.get_AllThings. Soft-skips when
+    /// Rimatomics is absent or TryFindNewTarget no longer returns LocalTargetInfo. The row is leftover only
+    /// when the HSK method loads SK.ThingDefOfLocal.MeteorIncoming and RazorRainIncoming, calls
+    /// ListerThings.ThingsOfDef, and does not call get_AllThings. A missing method or any other shape stays
+    /// current and does not skip the HSK method.
     ///
     /// Проблема: SK.Rimatomic_BetterHEL.TryFindNewTarget выполняется после Rimatomics.Building_HEL.TryFindNewTarget.
     /// Когда у лазера нет миномётного снаряда, postfix HSK обходит ListerThings.AllThings и на каждую вещь
@@ -28,8 +31,10 @@ namespace HSK.KebabTweaks
     ///
     /// Исправление: Пока фикс включён, prefix пропускает тело postfix HSK, а postfix на Building_HEL.TryFindNewTarget
     /// смотрит только эти два дефа. Одного postfix недостаточно: Harmony вызывает метод HSK отдельно.
-    /// Без Rimatomics патч пропускается. Если загруженный метод HSK не вызывает ListerThings.get_AllThings,
-    /// строка устаревшая и остаётся выключенной, пока не включён раздел «Устаревшие».
+    /// Prefix ставится только если это тело ещё вызывает ListerThings.get_AllThings. Без Rimatomics или если
+    /// TryFindNewTarget больше не возвращает LocalTargetInfo патч пропускается. Строка устаревшая только когда
+    /// метод HSK грузит SK.ThingDefOfLocal.MeteorIncoming и RazorRainIncoming, вызывает ListerThings.ThingsOfDef
+    /// и не вызывает get_AllThings. Пропавший метод или любая другая форма остаётся актуальной и метод HSK не пропускает.
     /// </summary>
     public static class RimatomicsHelFpsFixFeatures
     {
@@ -47,11 +52,11 @@ namespace HSK.KebabTweaks
         static bool loggedMissingDefs;
 
         /// <summary>
-        /// Installs the Building_HEL postfix and, when the HSK method exists, the prefix that skips its body.
-        /// The hooks stay in place when the checkbox is off.
+        /// Installs the Building_HEL postfix. The skip prefix is installed only when the HSK method
+        /// still calls ListerThings.get_AllThings. The hooks stay in place when the checkbox is off.
         ///
-        /// Ставит postfix Building_HEL и, если метод HSK есть, prefix, который пропускает его тело.
-        /// Хуки остаются, когда чекбокс выключен.
+        /// Ставит postfix Building_HEL. Prefix пропуска ставится только если метод HSK ещё вызывает
+        /// ListerThings.get_AllThings. Хуки остаются, когда чекбокс выключен.
         /// </summary>
         public static void Apply(Harmony harmony)
         {
@@ -65,13 +70,26 @@ namespace HSK.KebabTweaks
                 return;
             }
 
-            MethodInfo tryFind = AccessTools.Method(helType, "TryFindNewTarget");
+            MethodInfo tryFind;
+            try
+            {
+                tryFind = FindHelTargetSearch(helType);
+            }
+            catch (Exception ex)
+            {
+                FeatureAvailability.SkipHandled(
+                    FeatureAvailability.RimatomicsHel,
+                    "High-Energy Laser Frame Rate Fix",
+                    "Rimatomics Building_HEL.TryFindNewTarget could not be read (" + ex.GetType().Name + ").");
+                return;
+            }
+
             if (tryFind == null)
             {
                 FeatureAvailability.SkipHandled(
                     FeatureAvailability.RimatomicsHel,
                     "High-Energy Laser Frame Rate Fix",
-                    "Rimatomics Building_HEL.TryFindNewTarget was not found.");
+                    "Rimatomics Building_HEL.TryFindNewTarget was not found or no longer returns LocalTargetInfo.");
                 return;
             }
 
@@ -84,20 +102,66 @@ namespace HSK.KebabTweaks
                 return;
             }
 
-            harmony.Patch(
-                tryFind,
-                postfix: new HarmonyMethod(typeof(RimatomicsHelFpsFixFeatures), nameof(TryFindNewTarget_Postfix)));
-
-            Type better = AccessTools.TypeByName("SK.Rimatomic_BetterHEL");
-            MethodInfo betterMethod = better == null ? null : AccessTools.Method(better, "TryFindNewTarget");
-            if (betterMethod != null)
+            try
             {
                 harmony.Patch(
-                    betterMethod,
-                    prefix: new HarmonyMethod(typeof(RimatomicsHelFpsFixFeatures), nameof(SkipAllThingsScan)));
+                    tryFind,
+                    postfix: new HarmonyMethod(typeof(RimatomicsHelFpsFixFeatures), nameof(TryFindNewTarget_Postfix)));
+
+                MethodInfo scan = FixSymptomProbe.RimatomicsHelAllThingsMethod();
+                if (scan != null)
+                {
+                    harmony.Patch(
+                        scan,
+                        prefix: new HarmonyMethod(typeof(RimatomicsHelFpsFixFeatures), nameof(SkipAllThingsScan)));
+                }
+                else if (FixSymptomProbe.RimatomicsHelScanUnrecognized())
+                {
+                    FeatureAvailability.WarnOnce(
+                        FeatureAvailability.RimatomicsHel + ":scan",
+                        "[HSK kebab tweaks] High-energy laser frame rate fix: SK.Rimatomic_BetterHEL.TryFindNewTarget was not skipped. Its body is not the AllThings walk and not the MeteorIncoming / RazorRainIncoming ThingsOfDef pair.");
+                }
+            }
+            catch (Exception ex)
+            {
+                FeatureAvailability.SkipHandled(
+                    FeatureAvailability.RimatomicsHel,
+                    "High-Energy Laser Frame Rate Fix",
+                    "the HEL target hooks could not be installed (" + ex.GetType().Name + ").");
+                return;
             }
 
             Log.Message("[HSK kebab tweaks] High-energy laser frame rate fix loaded.");
+        }
+
+        /// <summary>
+        /// The one instance TryFindNewTarget that returns LocalTargetInfo. Null when that method
+        /// is missing, duplicated, static, or returns something else.
+        ///
+        /// Единственный TryFindNewTarget экземпляра, который возвращает LocalTargetInfo. Null, если
+        /// метод пропал, их два, он статический или возвращает другой тип.
+        /// </summary>
+        static MethodInfo FindHelTargetSearch(Type helType)
+        {
+            MethodInfo found = null;
+            int matches = 0;
+            foreach (MethodInfo method in AccessTools.GetDeclaredMethods(helType))
+            {
+                if (method.Name != "TryFindNewTarget")
+                {
+                    continue;
+                }
+
+                matches++;
+                found = method;
+            }
+
+            if (matches != 1 || found == null || found.IsStatic || found.ReturnType != typeof(LocalTargetInfo))
+            {
+                return null;
+            }
+
+            return found;
         }
 
         /// <summary>

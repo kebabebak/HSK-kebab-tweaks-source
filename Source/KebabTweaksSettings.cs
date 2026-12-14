@@ -75,6 +75,18 @@ namespace HSK.KebabTweaks
         public static bool EnableAndroidEnlightenFix = true;
         public static bool EnableArchitectSearchResearchPatch = true;
         public static bool EnableMonumentMaterialOnMapPatch = true;
+        public static bool EnableWorkTabSearch = true;
+        public static bool EnableWorkTabSearchClearHotkey = true;
+        public static bool EnableWorkTabSearchScrollHotkey = true;
+        public static bool EnableWorkTabSearchHideColumn = true;
+        public static bool EnableWorkTabSearchAlignTop = true;
+        public static bool EnableWorkTabSearchTightColumns = true;
+        public const int DefaultWorkTabExtraPages = 0;
+        public const int MinWorkTabExtraPages = 0;
+        public const int MaxWorkTabExtraPages = 30;
+        public static int WorkTabExtraPages = DefaultWorkTabExtraPages;
+        public static string WorkTabExtraPages_Buffer;
+        public static List<WorkTabSaveRecord> WorkTabSaves = new List<WorkTabSaveRecord>();
         public static bool EnableObsoletePatches;
         public static bool DoNotResetObsoletePatchesOnReload;
         public static bool EnableWikiRimCompat = true;
@@ -93,7 +105,6 @@ namespace HSK.KebabTweaks
         public static bool EnableToggleableReadoutsGuiFix = true;
         public static bool EnableRimatomicsGuidancePanelFix = true;
         public static bool EnableUfFillExtraIngredientsFix = true;
-        public static bool EnableUfFillCapPickupToBillCount = true;
         public static bool EnableBurnWeaponBillFix;
         public static bool EnableBreachAxeWorkAmountFix;
         public static bool EnableRawFungusBillFix = true;
@@ -164,6 +175,7 @@ namespace HSK.KebabTweaks
         public static bool AppliedAndroidEnlightenFix = true;
         public static bool AppliedArchitectSearchResearchPatch = true;
         public static bool AppliedMonumentMaterialOnMapPatch = true;
+        public static bool AppliedWorkTabSearch = true;
         public static bool AppliedWikiRimCompat = true;
         public static bool AppliedCombatExtendedCompat = true;
         public static bool AppliedSaveSettingsLoadFix = true;
@@ -201,8 +213,6 @@ namespace HSK.KebabTweaks
         public static bool AppliedCellDoorFix = true;
         public static bool AppliedDevToolbarIconFix = true;
 
-        public static bool GrowerCutTreesEnableLogging;
-
         public static bool LowTpsEnableLogging;
         public static bool LowTpsColonistsOnly;
         public static bool LowTpsSkipWhenPaused;
@@ -223,6 +233,7 @@ namespace HSK.KebabTweaks
         public const int DefaultStartingCorpseMarkMode = 0;
 
         public static bool KebabSwitchesEnableLogging;
+        public static bool AddWildPredatorsNearbyMessage = true;
         public static bool SuppressFilledMapMessage;
         public static bool SuppressGaveBirthMessage;
         public static bool SuppressAnimalIsPregnantMessage;
@@ -504,6 +515,63 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
+        /// True when the Work tab should hide work columns that do not match the typed text.
+        ///
+        /// True, когда вкладка Работа должна скрывать столбцы работ, которые не совпали с набранным текстом.
+        /// </summary>
+        public static bool IsWorkTabSearchEnabled()
+        {
+            return IsPatchRunning(EnableWorkTabSearch, false, FeatureAvailability.WorkTabSearch);
+        }
+
+        /// <summary>
+        /// True when Ctrl+right-click on the Work tab should clear the hovered colonist or work.
+        ///
+        /// True, когда Ctrl+ПКМ на вкладке Работа должен обнулять колониста или работу под курсором.
+        /// </summary>
+        public static bool IsWorkTabSearchClearHotkeyEnabled()
+        {
+            return IsWorkTabSearchEnabled() && EnableWorkTabSearchClearHotkey;
+        }
+
+        /// <summary>
+        /// True when Shift+scroll on a colonist or a work header should change priorities, and
+        /// a plain wheel on the Work tab bar should scroll sideways.
+        ///
+        /// True, когда Shift+прокрутка по колонисту или заголовку работы должна менять приоритеты,
+        /// а обычное колесо на полосе вкладки Работа - двигать таблицу вбок.
+        /// </summary>
+        public static bool IsWorkTabSearchScrollHotkeyEnabled()
+        {
+            return IsWorkTabSearchEnabled() && EnableWorkTabSearchScrollHotkey;
+        }
+
+        /// <summary>
+        /// True when Alt+left-click on a work header hides or restores that column.
+        ///
+        /// True, когда Alt+ЛКМ по заголовку работы скрывает или возвращает этот столбец.
+        /// </summary>
+        public static bool IsWorkTabSearchHideColumnEnabled()
+        {
+            return IsWorkTabSearchEnabled() && EnableWorkTabSearchHideColumn;
+        }
+
+        /// <summary>
+        /// True when the Work tab search field sits on the top edge of the window.
+        ///
+        /// True, когда поле поиска вкладки Работа стоит на верхнем крае окна.
+        /// </summary>
+        public static bool IsWorkTabSearchAlignTopEnabled()
+        {
+            return IsWorkTabSearchEnabled() && EnableWorkTabSearchAlignTop;
+        }
+
+        public static bool IsWorkTabSearchTightColumnsEnabled()
+        {
+            return IsWorkTabSearchEnabled() && EnableWorkTabSearchTightColumns;
+        }
+
+        /// <summary>
         /// True when Cat Crazy Time hooks should run: current enable when the load-reroll
         /// symptom is still present; Obsolete section plus leftover enable when SK already
         /// keeps saved num.
@@ -622,13 +690,15 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
-        /// True when the high-energy laser hooks should run: current enable while
-        /// SK.Rimatomic_BetterHEL.TryFindNewTarget still walks every map thing; Obsolete
-        /// section plus leftover enable when that walk is already gone.
+        /// True when the high-energy laser hooks should run: current enable while the HSK scan
+        /// still walks every map thing or its shape is not the ThingsOfDef pair; Obsolete
+        /// section plus leftover enable when that method already loads MeteorIncoming and
+        /// RazorRainIncoming through ThingsOfDef and does not call get_AllThings.
         ///
         /// True, когда хуки высокоэнергетического лазера должны работать: обычный enable, пока
-        /// SK.Rimatomic_BetterHEL.TryFindNewTarget ещё обходит все вещи карты; раздел «Устаревшие»
-        /// плюс leftover enable, если этого обхода уже нет.
+        /// обход HSK ещё идёт по всем вещам карты или его форма не пара ThingsOfDef; раздел
+        /// «Устаревшие» плюс leftover enable, если метод уже грузит MeteorIncoming и
+        /// RazorRainIncoming через ThingsOfDef и не вызывает get_AllThings.
         /// </summary>
         public static bool IsRimatomicsHelFpsFixEnabled()
         {
@@ -1130,6 +1200,10 @@ namespace HSK.KebabTweaks
         private Vector2 settingsScrollPositionPatches;
         private Vector2 settingsScrollPositionFixes;
         private static readonly QuickSearchWidget NotificationsSearchWidget = new QuickSearchWidget();
+        static bool drawingObsoleteSection;
+        static bool featureSearchCollecting;
+        static int featureSearchHitsWhileCollecting;
+        static int featureSearchDrawn;
         private const float SettingsListingCanvasHeightMin = 8000f;
 
         private float scrollContentHeightNotifications;
@@ -1161,6 +1235,7 @@ namespace HSK.KebabTweaks
 
             Rect resetRow = new Rect(inRect.x, inRect.y, inRect.width, FullResetButtonHeight);
             DrawFullResetButton(resetRow, inRect.width);
+            DrawTabResetButton(resetRow);
 
             Rect tabBarRect = new Rect(
                 inRect.x,
@@ -1169,11 +1244,19 @@ namespace HSK.KebabTweaks
                 SettingsTabsHeight);
             DrawSettingsTabBar(tabBarRect);
 
+            Rect rainbowRect = new Rect(inRect.x, tabBarRect.yMax, inRect.width, 1f);
+            DrawGradientLine(rainbowRect);
+
+            Rect searchRow = new Rect(inRect.x, rainbowRect.yMax, inRect.width, SettingsCheckboxRowHeight);
+            DrawSettingsSearchRow(searchRow);
+            DrawSearchRowFrame(searchRow);
+
+            float contentTop = searchRow.yMax + SettingsCheckboxRowGap;
             Rect tabContentRect = new Rect(
                 inRect.x,
-                tabBarRect.yMax,
+                contentTop,
                 inRect.width,
-                Mathf.Max(0f, inRect.yMax - tabBarRect.yMax));
+                Mathf.Max(0f, inRect.yMax - contentTop));
 
             switch (selectedSettingsTab)
             {
@@ -1319,7 +1402,9 @@ namespace HSK.KebabTweaks
 
         private void DrawPatchesTabContents(Listing_Standard listing, float fullWidth)
         {
+            featureSearchDrawn = 0;
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.LowTpsPawnDump",
                 "KebabTweaks.Patch.LowTpsPawnDump".Translate(),
                 "KebabTweaks.Patch.LowTpsPawnDump.Tooltip".Translate(),
                 SupersededStandaloneMods.LowTpsPawnDump,
@@ -1360,9 +1445,22 @@ namespace HSK.KebabTweaks
                     listing.Gap(SettingsCheckboxRowGap);
                 },
                 leadingSpacer: false,
-                availabilityId: FeatureAvailability.LowTps);
+                availabilityId: FeatureAvailability.LowTps,
+                extraSearchKeys: new[]
+                {
+                    "LowTpsPawnDump.EnableLogging",
+                    "LowTpsPawnDump.EnableLoggingTooltip",
+                    "LowTpsPawnDump.ColonistsOnly",
+                    "LowTpsPawnDump.ColonistsOnlyTooltip",
+                    "LowTpsPawnDump.SkipWhenPaused",
+                    "LowTpsPawnDump.SkipWhenPausedTooltip",
+                    "LowTpsPawnDump.TpsThreshold",
+                    "LowTpsPawnDump.LogCooldownSeconds",
+                });
 
+            DrawWorkTabSearchPatchBlock(listing, fullWidth);
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.DrillLimit",
                 "KebabTweaks.Patch.DrillLimit".Translate(),
                 DrillLimitText.PatchTooltip(),
                 null,
@@ -1402,9 +1500,18 @@ namespace HSK.KebabTweaks
 
                     listing.Gap(SettingsCheckboxRowGap);
                 },
-                availabilityId: FeatureAvailability.DrillLimit);
+                availabilityId: FeatureAvailability.DrillLimit,
+                extraSearchKeys: new[]
+                {
+                    "DrillLimit.ValueField",
+                    "DrillLimit.ValueFieldTooltip",
+                    "DrillLimit.AnyResource",
+                    "DrillLimit.AnyResourceTooltip",
+                    "DrillLimit.Max",
+                });
 
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.IdleWorkSearchCooldown",
                 "KebabTweaks.Patch.IdleWorkSearchCooldown".Translate(),
                 "KebabTweaks.Patch.IdleWorkSearchCooldown.Tooltip".Translate(),
                 null,
@@ -1429,9 +1536,16 @@ namespace HSK.KebabTweaks
                         DefaultIdleWorkSearchCooldownTicks);
                     listing.Gap(SettingsCheckboxRowGap);
                 },
-                availabilityId: FeatureAvailability.IdleWorkSearch);
+                availabilityId: FeatureAvailability.IdleWorkSearch,
+                extraSearchKeys: new[]
+                {
+                    "IdleWorkSearchCooldown.EnableLogging",
+                    "IdleWorkSearchCooldown.EnableLoggingTooltip",
+                    "IdleWorkSearchCooldown.CooldownTicks",
+                });
 
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.AllowedAreaLock",
                 "KebabTweaks.Patch.AllowedAreaLock".Translate(),
                 "KebabTweaks.Patch.AllowedAreaLock.Tooltip".Translate(),
                 null,
@@ -1455,9 +1569,17 @@ namespace HSK.KebabTweaks
                         dependencyAvailable: !FeatureAvailability.IsBlocked(FeatureAvailability.AllowedAreaLockAchtung));
                     listing.Gap(SettingsCheckboxRowGap);
                 },
-                availabilityId: FeatureAvailability.AllowedAreaLock);
+                availabilityId: FeatureAvailability.AllowedAreaLock,
+                extraSearchKeys: new[]
+                {
+                    "AllowedAreaLock.FleeAttack",
+                    "AllowedAreaLock.FleeAttackTooltip",
+                    "AllowedAreaLock.Achtung",
+                    "AllowedAreaLock.AchtungTooltip",
+                });
 
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.ParanoidPerfectionist",
                 "KebabTweaks.Patch.ParanoidPerfectionist".Translate(),
                 "KebabTweaks.Patch.ParanoidPerfectionist.Tooltip".Translate(),
                 null,
@@ -1477,70 +1599,17 @@ namespace HSK.KebabTweaks
                         false,
                         "ParanoidPerfectionist.CatchAnyTooltip".Translate());
                 },
-                availabilityId: FeatureAvailability.Paranoid);
-
-            if (!FixSymptomProbe.IsGrowerCutTreesPatchLeftover())
-            {
-                DrawGrowerCutTreesPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.StartingCorpsesNoHaul".Translate(),
-                "KebabTweaks.Patch.StartingCorpsesNoHaul.Tooltip".Translate(),
-                null,
-                ref EnableStartingCorpsesNoHaul, AppliedStartingCorpsesNoHaul, true, false,
-                ResetStartingCorpsesNoHaul,
-                () =>
+                availabilityId: FeatureAvailability.Paranoid,
+                extraSearchKeys: new[]
                 {
-                    DrawStartingCorpseMarkModeRow(listing);
-                },
-                researchLink: FeatureResearchLinkCatalog.StartingCorpsesNoHaul,
-                availabilityId: FeatureAvailability.StartingCorpses);
+                    "ParanoidPerfectionist.CatchCritical",
+                    "ParanoidPerfectionist.CatchCriticalTooltip",
+                    "ParanoidPerfectionist.CatchAny",
+                    "ParanoidPerfectionist.CatchAnyTooltip",
+                });
 
             DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.ApparelPolicyLoad".Translate(),
-                "KebabTweaks.Patch.ApparelPolicyLoad.Tooltip".Translate(),
-                null,
-                ref EnableApparelPolicyLoadFix, AppliedApparelPolicyLoadFix, true, false, ResetApparelPolicyLoadFix,
-                null,
-                researchLink: FeatureResearchLinkCatalog.ApparelPolicyLoadFix,
-                availabilityId: FeatureAvailability.ApparelPolicy);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.BillRenamePrefill".Translate(),
-                "KebabTweaks.Patch.BillRenamePrefill.Tooltip".Translate(),
-                null,
-                ref EnableBillRenamePrefill, AppliedBillRenamePrefill, true, false, ResetBillRenamePrefill,
-                null,
-                availabilityId: FeatureAvailability.BillRename);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.NumbersLoadDefaultFallback".Translate(),
-                "KebabTweaks.Patch.NumbersLoadDefaultFallback.Tooltip".Translate(),
-                null,
-                ref EnableNumbersLoadDefaultFallback, AppliedNumbersLoadDefaultFallback, true, false,
-                ResetNumbersLoadDefaultFallback,
-                null,
-                researchLink: FeatureResearchLinkCatalog.NumbersLoadDefaultFallback,
-                availabilityId: FeatureAvailability.Numbers);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.AndroidEnlightenFix".Translate(),
-                "KebabTweaks.Patch.AndroidEnlightenFix.Tooltip".Translate(),
-                null,
-                ref EnableAndroidEnlightenFix, AppliedAndroidEnlightenFix,
-                true, false, ResetAndroidEnlightenFix,
-                null,
-                researchLink: FeatureResearchLinkCatalog.AndroidEnlightenFix,
-                availabilityId: FeatureAvailability.AndroidEnlighten);
-            AndroidEnlightenFixFeatures.SyncGivers();
-            if (!FixSymptomProbe.IsArchitectSearchResearchPatchLeftover())
-            {
-                DrawArchitectSearchResearchPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            DrawMonumentMaterialOnMapPatchBlock(listing, fullWidth);
-            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CombatExtended",
                 "KebabTweaks.Patch.CombatExtended".Translate(),
                 "KebabTweaks.Patch.CombatExtended.Tooltip".Translate(),
                 null,
@@ -1565,11 +1634,117 @@ namespace HSK.KebabTweaks
                         false,
                         "KebabTweaks.CombatExtended.IgnoreHoldFire.Tooltip".Translate());
                 },
-                availabilityId: FeatureAvailability.CombatExtendedLeaveGun);
-            DrawCompatibilityPatchesSection(listing, fullWidth);
+                availabilityId: FeatureAvailability.CombatExtendedLeaveGun,
+                extraSearchKeys: new[]
+                {
+                    "KebabTweaks.CombatExtended.LeaveGun",
+                    "KebabTweaks.CombatExtended.IgnoreHoldFire",
+                    "KebabTweaks.CombatExtended.IgnoreHoldFire.Tooltip",
+                });
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.StartingCorpsesNoHaul",
+                "KebabTweaks.Patch.StartingCorpsesNoHaul".Translate(),
+                "KebabTweaks.Patch.StartingCorpsesNoHaul.Tooltip".Translate(),
+                null,
+                ref EnableStartingCorpsesNoHaul, AppliedStartingCorpsesNoHaul, true, false,
+                ResetStartingCorpsesNoHaul,
+                () =>
+                {
+                    DrawStartingCorpseMarkModeRow(listing);
+                },
+                researchLink: FeatureResearchLinkCatalog.StartingCorpsesNoHaul,
+                availabilityId: FeatureAvailability.StartingCorpses,
+                extraSearchKeys: new[]
+                {
+                    "KebabTweaks.Patch.StartingCorpsesNoHaul.Mode",
+                    "KebabTweaks.Patch.StartingCorpsesNoHaul.Mode1.Tooltip",
+                    "KebabTweaks.Patch.StartingCorpsesNoHaul.Mode2.Tooltip",
+                    "KebabTweaks.Patch.StartingCorpsesNoHaul.ModeX.Tooltip",
+                });
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.WikiRim",
+                "KebabTweaks.Patch.WikiRim".Translate(),
+                null,
+                null,
+                ref EnableWikiRimCompat, AppliedWikiRimCompat, true, false, ResetWikiRimCompat,
+                () =>
+                {
+                    DrawSettingsCheckboxRow(
+                        listing,
+                        "KebabTweaks.WikiRim.MultilingualSearch".Translate(),
+                        ref EnableWikiRimMultilingualSearch,
+                        true,
+                        "KebabTweaks.WikiRim.MultilingualSearch.Tooltip".Translate());
+                },
+                availabilityId: FeatureAvailability.WikiRim,
+                extraSearchKeys: new[]
+                {
+                    "KebabTweaks.WikiRim.MultilingualSearch",
+                    "KebabTweaks.WikiRim.MultilingualSearch.Tooltip",
+                });
+
+            if (!FixSymptomProbe.IsGrowerCutTreesPatchLeftover())
+            {
+                DrawGrowerCutTreesPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.ApparelPolicyLoad",
+                "KebabTweaks.Patch.ApparelPolicyLoad".Translate(),
+                "KebabTweaks.Patch.ApparelPolicyLoad.Tooltip".Translate(),
+                null,
+                ref EnableApparelPolicyLoadFix, AppliedApparelPolicyLoadFix, true, false, ResetApparelPolicyLoadFix,
+                null,
+                researchLink: FeatureResearchLinkCatalog.ApparelPolicyLoadFix,
+                availabilityId: FeatureAvailability.ApparelPolicy);
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.BillRenamePrefill",
+                "KebabTweaks.Patch.BillRenamePrefill".Translate(),
+                "KebabTweaks.Patch.BillRenamePrefill.Tooltip".Translate(),
+                null,
+                ref EnableBillRenamePrefill, AppliedBillRenamePrefill, true, false, ResetBillRenamePrefill,
+                null,
+                availabilityId: FeatureAvailability.BillRename);
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.NumbersLoadDefaultFallback",
+                "KebabTweaks.Patch.NumbersLoadDefaultFallback".Translate(),
+                "KebabTweaks.Patch.NumbersLoadDefaultFallback.Tooltip".Translate(),
+                null,
+                ref EnableNumbersLoadDefaultFallback, AppliedNumbersLoadDefaultFallback, true, false,
+                ResetNumbersLoadDefaultFallback,
+                null,
+                researchLink: FeatureResearchLinkCatalog.NumbersLoadDefaultFallback,
+                availabilityId: FeatureAvailability.Numbers);
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.AndroidEnlightenFix",
+                "KebabTweaks.Patch.AndroidEnlightenFix".Translate(),
+                "KebabTweaks.Patch.AndroidEnlightenFix.Tooltip".Translate(),
+                null,
+                ref EnableAndroidEnlightenFix, AppliedAndroidEnlightenFix,
+                true, false, ResetAndroidEnlightenFix,
+                null,
+                researchLink: FeatureResearchLinkCatalog.AndroidEnlightenFix,
+                availabilityId: FeatureAvailability.AndroidEnlighten);
+            AndroidEnlightenFixFeatures.SyncGivers();
+            if (!FixSymptomProbe.IsArchitectSearchResearchPatchLeftover())
+            {
+                DrawArchitectSearchResearchPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            DrawMonumentMaterialOnMapPatchBlock(listing, fullWidth);
             if (HasAnyObsoletePatchLeftover())
             {
                 DrawObsoletePatchesSection(listing, fullWidth);
+            }
+
+            if (FeatureListSearchActive() && featureSearchDrawn == 0)
+            {
+                DrawNotificationsSearchNoMatchesRow(listing);
             }
         }
 
@@ -1582,16 +1757,13 @@ namespace HSK.KebabTweaks
         void DrawGrowerCutTreesPatchBlock(Listing_Standard listing, float fullWidth, bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.GrowerCutTrees",
                 "KebabTweaks.Patch.GrowerCutTrees".Translate(),
                 "KebabTweaks.Patch.GrowerCutTrees.Tooltip".Translate(),
                 SupersededStandaloneMods.GrowerCutTrees,
                 ref EnableGrowerCutTrees, AppliedGrowerCutTrees,
                 !leftover, false, ResetGrowerCutTrees,
-                () =>
-                {
-                    DrawSettingsEnableLoggingCheckboxRow(listing, "GrowerCutTreesPatch.EnableLogging".Translate(),
-                        () => GrowerCutTreesEnableLogging, v => GrowerCutTreesEnableLogging = v);
-                },
+                null,
                 leadingSpacer: true,
                 interactive: leftover ? EnableObsoletePatches : true,
                 relevancePercent: leftover ? 0 : (int?)null,
@@ -1601,6 +1773,7 @@ namespace HSK.KebabTweaks
         void DrawArchitectSearchResearchPatchBlock(Listing_Standard listing, float fullWidth, bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.ArchitectSearchResearch",
                 "KebabTweaks.Patch.ArchitectSearchResearch".Translate(),
                 "KebabTweaks.Patch.ArchitectSearchResearch.Tooltip".Translate(),
                 null,
@@ -1616,6 +1789,7 @@ namespace HSK.KebabTweaks
         void DrawMonumentMaterialOnMapPatchBlock(Listing_Standard listing, float fullWidth)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.MonumentMaterialOnMap",
                 "KebabTweaks.Patch.MonumentMaterialOnMap".Translate(),
                 "KebabTweaks.Patch.MonumentMaterialOnMap.Tooltip".Translate(),
                 null,
@@ -1625,40 +1799,130 @@ namespace HSK.KebabTweaks
                 availabilityId: FeatureAvailability.MonumentMaterials);
         }
 
-        void DrawObsoletePatchesSection(Listing_Standard listing, float fullWidth)
+        void DrawWorkTabSearchPatchBlock(Listing_Standard listing, float fullWidth)
         {
-            listing.GetRect(ObsoleteHeaderLeadingSpacerHeight);
-            DrawObsoletePatchesEnableHeaderRow(listing);
-            DrawSettingsRowSeparator(listing, fullWidth);
-            DrawFeatureBodyPanel(
-                listing,
-                fullWidth,
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.WorkTabSearch",
+                "KebabTweaks.Patch.WorkTabSearch".Translate(),
+                "KebabTweaks.Patch.WorkTabSearch.Tooltip".Translate(),
+                null,
+                ref EnableWorkTabSearch, AppliedWorkTabSearch,
+                true, false, ResetWorkTabSearch,
                 () =>
                 {
                     DrawSettingsCheckboxRow(
                         listing,
-                        "KebabTweaks.DoNotResetObsoleteFixesOnReload".Translate(),
-                        ref DoNotResetObsoletePatchesOnReload,
-                        false,
-                        "KebabTweaks.DoNotResetObsoleteFixesOnReload.Tooltip".Translate());
+                        "KebabTweaks.WorkTabSearch.ClearHotkey".Translate(),
+                        ref EnableWorkTabSearchClearHotkey,
+                        true,
+                        "KebabTweaks.WorkTabSearch.ClearHotkey.Tooltip".Translate(),
+                        dependencyAvailable: WorkTabSearchFeatures.ClearHotkeyInstalled);
+                    DrawSettingsRowSeparator(listing, fullWidth);
+                    DrawSettingsCheckboxRow(
+                        listing,
+                        "KebabTweaks.WorkTabSearch.ScrollHotkey".Translate(),
+                        ref EnableWorkTabSearchScrollHotkey,
+                        true,
+                        "KebabTweaks.WorkTabSearch.ScrollHotkey.Tooltip".Translate(),
+                        dependencyAvailable: WorkTabSearchFeatures.ScrollHotkeyInstalled);
+                    DrawSettingsRowSeparator(listing, fullWidth);
+                    DrawSettingsCheckboxRow(
+                        listing,
+                        "KebabTweaks.WorkTabSearch.HideColumn".Translate(),
+                        ref EnableWorkTabSearchHideColumn,
+                        true,
+                        "KebabTweaks.WorkTabSearch.HideColumn.Tooltip".Translate(),
+                        dependencyAvailable: WorkTabSearchFeatures.HideColumnInstalled);
+                    DrawSettingsRowSeparator(listing, fullWidth);
+                    DrawSettingsCheckboxRow(
+                        listing,
+                        "KebabTweaks.WorkTabSearch.AlignTop".Translate(),
+                        ref EnableWorkTabSearchAlignTop,
+                        true,
+                        dependencyAvailable: WorkTabSearchFeatures.AlignTopInstalled);
+                    DrawSettingsRowSeparator(listing, fullWidth);
+                    bool tightColumnsBefore = EnableWorkTabSearchTightColumns;
+                    DrawSettingsCheckboxRow(
+                        listing,
+                        "KebabTweaks.WorkTabSearch.TightColumns".Translate(),
+                        ref EnableWorkTabSearchTightColumns,
+                        true,
+                        dependencyAvailable: WorkTabSearchFeatures.TightColumnsInstalled);
+                    if (tightColumnsBefore != EnableWorkTabSearchTightColumns)
+                    {
+                        WorkTabSearchFeatures.MarkWorkTableDirty();
+                    }
+
+                    DrawSettingsRowSeparator(listing, fullWidth);
+                    bool colonyLoaded = WorkTabSearchFeatures.IsColonyLoaded();
+                    int extraPages = colonyLoaded ? WorkTabExtraPages : 0;
+                    string extraPagesBuffer = colonyLoaded ? WorkTabExtraPages_Buffer : "0";
+                    DrawBodyContentNumericIntRow(
+                        listing,
+                        fullWidth,
+                        "KebabTweaks.WorkTabSearch.ExtraPages".Translate(),
+                        ref extraPages,
+                        ref extraPagesBuffer,
+                        MinWorkTabExtraPages,
+                        MaxWorkTabExtraPages,
+                        DefaultWorkTabExtraPages,
+                        "KebabTweaks.WorkTabSearch.ExtraPages.Tooltip".Translate(),
+                        WorkTabSearchFeatures.ExtraPagesInstalled,
+                        !colonyLoaded);
+                    if (colonyLoaded)
+                    {
+                        WorkTabExtraPages = extraPages;
+                        WorkTabExtraPages_Buffer = extraPagesBuffer;
+                        WorkTabSearchFeatures.CommitExtraPages();
+                    }
                 },
-                interactive: true,
-                drawRainbowTop: false);
+                availabilityId: FeatureAvailability.WorkTabSearch,
+                extraSearchKeys: new[]
+                {
+                    "KebabTweaks.WorkTabSearch.ClearHotkey",
+                    "KebabTweaks.WorkTabSearch.ClearHotkey.Tooltip",
+                    "KebabTweaks.WorkTabSearch.ScrollHotkey",
+                    "KebabTweaks.WorkTabSearch.ScrollHotkey.Tooltip",
+                    "KebabTweaks.WorkTabSearch.HideColumn",
+                    "KebabTweaks.WorkTabSearch.HideColumn.Tooltip",
+                    "KebabTweaks.WorkTabSearch.AlignTop",
+                    "KebabTweaks.WorkTabSearch.TightColumns",
+                    "KebabTweaks.WorkTabSearch.ExtraPages",
+                    "KebabTweaks.WorkTabSearch.ExtraPages.Tooltip",
+                });
+        }
 
-            if (FixSymptomProbe.IsArchitectSearchResearchPatchLeftover())
+        void DrawObsoletePatchesSection(Listing_Standard listing, float fullWidth)
+        {
+            void DrawRows()
             {
-                DrawArchitectSearchResearchPatchBlock(listing, fullWidth, leftover: true);
+                if (FixSymptomProbe.IsArchitectSearchResearchPatchLeftover())
+                {
+                    DrawArchitectSearchResearchPatchBlock(listing, fullWidth, leftover: true);
+                }
+
+                if (FixSymptomProbe.IsGrowerCutTreesPatchLeftover())
+                {
+                    DrawGrowerCutTreesPatchBlock(listing, fullWidth, leftover: true);
+                }
             }
 
-            if (FixSymptomProbe.IsGrowerCutTreesPatchLeftover())
+            if (!DrawObsoleteSectionIfSearched(DrawRows))
             {
-                DrawGrowerCutTreesPatchBlock(listing, fullWidth, leftover: true);
+                return;
             }
+
+            DrawSettingsCheckboxHeightSpacer(listing);
+            DrawObsoletePatchesEnableHeaderRow(listing);
+            DrawSectionRainbowLine(listing, fullWidth);
+            drawingObsoleteSection = true;
+            DrawRows();
+            drawingObsoleteSection = false;
         }
 
         void DrawObsoletePatchesEnableHeaderRow(Listing_Standard listing)
         {
-            DrawPatchEnableHeaderRow(
+            Rect row = DrawPatchEnableHeaderRow(
                 listing,
                 "KebabTweaks.ObsoleteFixes".Translate(),
                 null,
@@ -1670,120 +1934,27 @@ namespace HSK.KebabTweaks
                 ResetObsoletePatches,
                 confirmEnable: true,
                 confirmEnableAction: () => EnableObsoletePatches = true);
+            DrawObsoleteDoNotResetOnHeader(row, ref DoNotResetObsoletePatchesOnReload);
         }
-
-        /// <summary>
-        /// Compatibility section under the other patches. It has no enable of its own.
-        ///
-        /// Раздел совместимости под остальными патчами. Своего включения у раздела нет.
-        /// </summary>
-        private void DrawCompatibilityPatchesSection(Listing_Standard listing, float fullWidth)
-        {
-            listing.GetRect(ObsoleteHeaderLeadingSpacerHeight);
-            Rect row = listing.GetRect(SettingsCheckboxRowHeight);
-            DrawFeatureHeaderBackground(row);
-            DrawFeatureHeaderLabel(row, "KebabTweaks.CompatibilityPatches".Translate(), false, false);
-            listing.Gap(SettingsCheckboxRowGap);
-            DrawSettingsRowSeparator(listing, fullWidth);
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.WikiRim".Translate(),
-                null,
-                null,
-                ref EnableWikiRimCompat, AppliedWikiRimCompat, true, false, ResetWikiRimCompat,
-                () =>
-                {
-                    DrawSettingsCheckboxRow(
-                        listing,
-                        "KebabTweaks.WikiRim.MultilingualSearch".Translate(),
-                        ref EnableWikiRimMultilingualSearch,
-                        true,
-                        "KebabTweaks.WikiRim.MultilingualSearch.Tooltip".Translate());
-                },
-                headerSuffix: " " + "KebabTweaks.Patch.WikiRim.PackageSuffix".Translate(),
-                headerSuffixTooltip: "KebabTweaks.Patch.WikiRim.PackageSuffixTooltip".Translate(),
-                availabilityId: FeatureAvailability.WikiRim);
-        }
-
 
         private void DrawFixesTabContents(Listing_Standard listing, float fullWidth)
         {
             FixSymptomProbe.Ensure();
-            bool firstHeaderOnTab = true;
-            if (!FixSymptomProbe.IsUfFillFixLeftover())
-            {
-                DrawUfFillExtraIngredientsFixPatchBlock(listing, fullWidth, leftover: false,
-                    leadingSpacer: !firstHeaderOnTab);
-                firstHeaderOnTab = false;
-            }
-
+            featureSearchDrawn = 0;
             DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.TakeFromMending".Translate(),
-                "KebabTweaks.Patch.TakeFromMending.Tooltip".Translate(),
-                SupersededStandaloneMods.TakeFromMending,
-                ref EnableTakeFromMending, AppliedTakeFromMending, true, false, ResetTakeFromMending,
+                "KebabTweaks.Patch.AllowToolHaulUrgentlyNreFix",
+                "KebabTweaks.Patch.AllowToolHaulUrgentlyNreFix".Translate(),
+                "KebabTweaks.Patch.AllowToolHaulUrgentlyNreFix.Tooltip".Translate(),
                 null,
-                FixErrorTraceCatalog.TakeFromMending, FixErrorTraceCatalog.TakeFromMendingTipId,
-                leadingSpacer: !firstHeaderOnTab,
-                researchLink: FeatureResearchLinkCatalog.TakeFromMending,
-                availabilityId: FeatureAvailability.TakeFromMending);
-            firstHeaderOnTab = false;
-            if (!FixSymptomProbe.IsCatCrazyTimeLeftover())
-            {
-                DrawCatCrazyTimePatchBlock(listing, fullWidth, leftover: false,
-                    leadingSpacer: !firstHeaderOnTab);
-                firstHeaderOnTab = false;
-            }
-
+                ref EnableAllowToolHaulUrgentlyNreFix, AppliedAllowToolHaulUrgentlyNreFix,
+                true, false, ResetAllowToolHaulUrgentlyNreFix,
+                null,
+                FixErrorTraceCatalog.AllowToolHaulUrgentlyNreFix,
+                FixErrorTraceCatalog.AllowToolHaulUrgentlyNreFixTipId,
+                leadingSpacer: false,
+                availabilityId: FeatureAvailability.AllowTool);
             DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.CatFloorSleep".Translate(),
-                "KebabTweaks.Patch.CatFloorSleep.Tooltip".Translate(),
-                SupersededStandaloneMods.CatFloorSleep,
-                ref EnableCatFloorSleep, AppliedCatFloorSleep, true, false, ResetCatFloorSleep,
-                null,
-                FixErrorTraceCatalog.CatFloorSleep, FixErrorTraceCatalog.CatFloorSleepTipId,
-                availabilityId: FeatureAvailability.CatFloorSleep);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.TradeCaravanLordFix".Translate(),
-                "KebabTweaks.Patch.TradeCaravanLordFix.Tooltip".Translate(),
-                SupersededStandaloneMods.TradeCaravanLordFix,
-                ref EnableTradeCaravanLordFix, AppliedTradeCaravanLordFix, true, false, ResetTradeCaravanLordFix,
-                null,
-                FixErrorTraceCatalog.TradeCaravanLordFix, FixErrorTraceCatalog.TradeCaravanLordFixTipId,
-                availabilityId: FeatureAvailability.TradeCaravan);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.CompressibleOverlapFix".Translate(),
-                "KebabTweaks.Patch.CompressibleOverlapFix.Tooltip".Translate(),
-                null,
-                ref EnableCompressibleOverlapFix, AppliedCompressibleOverlapFix, true, false,
-                ResetCompressibleOverlapFix,
-                null,
-                FixErrorTraceCatalog.CompressibleOverlapFix, FixErrorTraceCatalog.CompressibleOverlapFixTipId,
-                researchLink: FeatureResearchLinkCatalog.CompressibleOverlapFix,
-                availabilityId: FeatureAvailability.Compressible);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.TraderCaravanStayFix".Translate(),
-                "KebabTweaks.Patch.TraderCaravanStayFix.Tooltip".Translate(),
-                null,
-                ref EnableTraderCaravanStayFix, AppliedTraderCaravanStayFix, true, false,
-                ResetTraderCaravanStayFix,
-                null,
-                availabilityId: FeatureAvailability.TraderStay);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.RatkinMercenaryAgeFix".Translate(),
-                "KebabTweaks.Patch.RatkinMercenaryAgeFix.Tooltip".Translate(),
-                null,
-                ref EnableRatkinMercenaryAgeFix, AppliedRatkinMercenaryAgeFix, true, false,
-                ResetRatkinMercenaryAgeFix,
-                null,
-                FixErrorTraceCatalog.RatkinMercenaryAgeFix,
-                FixErrorTraceCatalog.RatkinMercenaryAgeFixTipId,
-                availabilityId: FeatureAvailability.Ratkin);
-
-            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.ArmorRacksAssignFix",
                 "KebabTweaks.Patch.ArmorRacksAssignFix".Translate(),
                 "KebabTweaks.Patch.ArmorRacksAssignFix.Tooltip".Translate(),
                 SupersededStandaloneMods.ArmorRacksAssignFix,
@@ -1792,51 +1963,8 @@ namespace HSK.KebabTweaks
                 FixErrorTraceCatalog.ArmorRacksAssignFix, FixErrorTraceCatalog.ArmorRacksAssignFixTipId,
                 researchLink: FeatureResearchLinkCatalog.ArmorRacksAssignFix,
                 availabilityId: FeatureAvailability.ArmorRacks);
-
             DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.SaveSettingsLoadFix".Translate(),
-                "KebabTweaks.Patch.SaveSettingsLoadFix.Tooltip".Translate(),
-                null,
-                ref EnableSaveSettingsLoadFix, AppliedSaveSettingsLoadFix,
-                true, false, ResetSaveSettingsLoadFix,
-                null,
-                FixErrorTraceCatalog.SaveSettingsLoadFix,
-                FixErrorTraceCatalog.SaveSettingsLoadFixTipId,
-                researchLink: FeatureResearchLinkCatalog.SaveSettingsLoadFix,
-                availabilityId: FeatureAvailability.SaveSettings);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.StorageSettingsAllowedToAcceptFix".Translate(),
-                "KebabTweaks.Patch.StorageSettingsAllowedToAcceptFix.Tooltip".Translate(),
-                null,
-                ref EnableStorageSettingsAllowedToAcceptFix, AppliedStorageSettingsAllowedToAcceptFix,
-                true, false, ResetStorageSettingsAllowedToAcceptFix,
-                null,
-                FixErrorTraceCatalog.StorageSettingsAllowedToAcceptFix,
-                FixErrorTraceCatalog.StorageSettingsAllowedToAcceptFixTipId,
-                availabilityId: FeatureAvailability.StorageSettings);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.CeRunForCoverDestFix".Translate(),
-                "KebabTweaks.Patch.CeRunForCoverDestFix.Tooltip".Translate(),
-                SupersededStandaloneMods.CeRunForCoverDestFix,
-                ref EnableCeRunForCoverDestFix, AppliedCeRunForCoverDestFix, true, false, ResetCeRunForCoverDestFix,
-                null,
-                FixErrorTraceCatalog.CeRunForCoverDestFix, FixErrorTraceCatalog.CeRunForCoverDestFixTipId,
-                availabilityId: FeatureAvailability.CeRunForCover);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.CeProjectileNullSoundFix".Translate(),
-                "KebabTweaks.Patch.CeProjectileNullSoundFix.Tooltip".Translate(),
-                null,
-                ref EnableCeProjectileNullSoundFix, AppliedCeProjectileNullSoundFix, true, false,
-                ResetCeProjectileNullSoundFix,
-                null,
-                FixErrorTraceCatalog.CeProjectileNullSoundFix,
-                FixErrorTraceCatalog.CeProjectileNullSoundFixTipId,
-                availabilityId: FeatureAvailability.CeProjectile);
-
-            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CeExtendedLoadoutMedicineLabelFix",
                 "KebabTweaks.Patch.CeExtendedLoadoutMedicineLabelFix".Translate(),
                 "KebabTweaks.Patch.CeExtendedLoadoutMedicineLabelFix.Tooltip".Translate(),
                 null,
@@ -1847,46 +1975,40 @@ namespace HSK.KebabTweaks
                 FixErrorTraceCatalog.CeExtendedLoadoutMedicineLabelFixTipId,
                 researchLink: FeatureResearchLinkCatalog.CeExtendedLoadoutMedicineLabelFix,
                 availabilityId: FeatureAvailability.CeExtendedLoadout);
+            DrawPrisonerCaravanWeaponFixPatchBlock(listing, fullWidth);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CeProjectileNullSoundFix",
+                "KebabTweaks.Patch.CeProjectileNullSoundFix".Translate(),
+                "KebabTweaks.Patch.CeProjectileNullSoundFix.Tooltip".Translate(),
+                null,
+                ref EnableCeProjectileNullSoundFix, AppliedCeProjectileNullSoundFix, true, false,
+                ResetCeProjectileNullSoundFix,
+                null,
+                FixErrorTraceCatalog.CeProjectileNullSoundFix,
+                FixErrorTraceCatalog.CeProjectileNullSoundFixTipId,
+                availabilityId: FeatureAvailability.CeProjectile);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CeRunForCoverDestFix",
+                "KebabTweaks.Patch.CeRunForCoverDestFix".Translate(),
+                "KebabTweaks.Patch.CeRunForCoverDestFix.Tooltip".Translate(),
+                SupersededStandaloneMods.CeRunForCoverDestFix,
+                ref EnableCeRunForCoverDestFix, AppliedCeRunForCoverDestFix, true, false, ResetCeRunForCoverDestFix,
+                null,
+                FixErrorTraceCatalog.CeRunForCoverDestFix, FixErrorTraceCatalog.CeRunForCoverDestFixTipId,
+                leadingSpacer: false,
+                availabilityId: FeatureAvailability.CeRunForCover);
+            if (!FixSymptomProbe.IsTurretUndraftLastShotFixLeftover())
+            {
+                DrawTurretUndraftLastShotFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsDiseaseComplicationFixLeftover())
+            {
+                DrawDiseaseComplicationFixPatchBlock(listing, fullWidth, leftover: false);
+            }
 
             DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.FishTableTypeListFix".Translate(),
-                "KebabTweaks.Patch.FishTableTypeListFix.Tooltip".Translate(),
-                SupersededStandaloneMods.FishTableTypeListFix,
-                ref EnableFishTableTypeListFix, AppliedFishTableTypeListFix, true, false, ResetFishTableTypeListFix,
-                null,
-                FixErrorTraceCatalog.FishTableTypeListFix, FixErrorTraceCatalog.FishTableTypeListFixTipId,
-                availabilityId: FeatureAvailability.FishTable);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.GetActiveRitualsFix".Translate(),
-                "KebabTweaks.Patch.GetActiveRitualsFix.Tooltip".Translate(),
-                SupersededStandaloneMods.GetActiveRitualsFix,
-                ref EnableGetActiveRitualsFix, AppliedGetActiveRitualsFix, true, false, ResetGetActiveRitualsFix,
-                null,
-                FixErrorTraceCatalog.GetActiveRitualsFix, FixErrorTraceCatalog.GetActiveRitualsFixTipId,
-                availabilityId: FeatureAvailability.GetActiveRituals);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.IdleErrorWanderFix".Translate(),
-                "KebabTweaks.Patch.IdleErrorWanderFix.Tooltip".Translate(),
-                SupersededStandaloneMods.IdleErrorWanderFix,
-                ref EnableIdleErrorWanderFix, AppliedIdleErrorWanderFix, true, false, ResetIdleErrorWanderFix,
-                null,
-                FixErrorTraceCatalog.IdleErrorWanderFix, FixErrorTraceCatalog.IdleErrorWanderFixTipId,
-                availabilityId: FeatureAvailability.IdleErrorWander);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.AllowToolHaulUrgentlyNreFix".Translate(),
-                "KebabTweaks.Patch.AllowToolHaulUrgentlyNreFix.Tooltip".Translate(),
-                null,
-                ref EnableAllowToolHaulUrgentlyNreFix, AppliedAllowToolHaulUrgentlyNreFix,
-                true, false, ResetAllowToolHaulUrgentlyNreFix,
-                null,
-                FixErrorTraceCatalog.AllowToolHaulUrgentlyNreFix,
-                FixErrorTraceCatalog.AllowToolHaulUrgentlyNreFixTipId,
-                availabilityId: FeatureAvailability.AllowTool);
-
-            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.DubsAnalyzerBeginUpdateFix",
                 "KebabTweaks.Patch.DubsAnalyzerBeginUpdateFix".Translate(),
                 "KebabTweaks.Patch.DubsAnalyzerBeginUpdateFix.Tooltip".Translate(),
                 null,
@@ -1896,19 +2018,13 @@ namespace HSK.KebabTweaks
                 FixErrorTraceCatalog.DubsAnalyzerBeginUpdateFix,
                 FixErrorTraceCatalog.DubsAnalyzerBeginUpdateFixTipId,
                 availabilityId: FeatureAvailability.DubsAnalyzer);
+            if (!FixSymptomProbe.IsFactionBombardmentOneSideFixLeftover())
+            {
+                DrawFactionBombardmentOneSideFixPatchBlock(listing, fullWidth, leftover: false);
+            }
 
             DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.DebugLogSplitterDragFix".Translate(),
-                "KebabTweaks.Patch.DebugLogSplitterDragFix.Tooltip".Translate(),
-                null,
-                ref EnableDebugLogSplitterDragFix, AppliedDebugLogSplitterDragFix,
-                true, false, ResetDebugLogSplitterDragFix,
-                null,
-                FixErrorTraceCatalog.DebugLogSplitterDragFix,
-                FixErrorTraceCatalog.DebugLogSplitterDragFixTipId,
-                availabilityId: FeatureAvailability.DebugLog);
-
-            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.HospitalityGuestApparelOptimizeFix",
                 "KebabTweaks.Patch.HospitalityGuestApparelOptimizeFix".Translate(),
                 "KebabTweaks.Patch.HospitalityGuestApparelOptimizeFix.Tooltip".Translate(),
                 null,
@@ -1918,8 +2034,54 @@ namespace HSK.KebabTweaks
                 FixErrorTraceCatalog.HospitalityGuestApparelOptimizeFix,
                 FixErrorTraceCatalog.HospitalityGuestApparelOptimizeFixTipId,
                 availabilityId: FeatureAvailability.Hospitality);
-
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CatFloorSleep",
+                "KebabTweaks.Patch.CatFloorSleep".Translate(),
+                "KebabTweaks.Patch.CatFloorSleep.Tooltip".Translate(),
+                SupersededStandaloneMods.CatFloorSleep,
+                ref EnableCatFloorSleep, AppliedCatFloorSleep, true, false, ResetCatFloorSleep,
+                null,
+                FixErrorTraceCatalog.CatFloorSleep, FixErrorTraceCatalog.CatFloorSleepTipId,
+                availabilityId: FeatureAvailability.CatFloorSleep);
+            DrawCellDoorFixPatchBlock(listing, fullWidth);
+            if (!FixSymptomProbe.IsRawFungusBillFixLeftover())
+            {
+                DrawRawFungusBillFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsTraitGainFixLeftover())
+            {
+                DrawTraitGainFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsHugsLibLogPathFixLeftover())
+            {
+                DrawHugsLibLogPathFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            DrawLocksPetDoorFixPatchBlock(listing, fullWidth);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.MapPreviewRngBaselineFix",
+                "KebabTweaks.Patch.MapPreviewRngBaselineFix".Translate(),
+                "KebabTweaks.Patch.MapPreviewRngBaselineFix.Tooltip".Translate(),
+                SupersededStandaloneMods.MapPreviewRngBaselineFix,
+                ref EnableMapPreviewRngBaselineFix, AppliedMapPreviewRngBaselineFix,
+                true, true, ResetMapPreviewRngBaselineFix,
+                null,
+                FixErrorTraceCatalog.MapPreviewRngBaselineFix,
+                FixErrorTraceCatalog.MapPreviewRngBaselineFixTipId,
+                availabilityId: FeatureAvailability.MapPreview);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.FishTableTypeListFix",
+                "KebabTweaks.Patch.FishTableTypeListFix".Translate(),
+                "KebabTweaks.Patch.FishTableTypeListFix.Tooltip".Translate(),
+                SupersededStandaloneMods.FishTableTypeListFix,
+                ref EnableFishTableTypeListFix, AppliedFishTableTypeListFix, true, false, ResetFishTableTypeListFix,
+                null,
+                FixErrorTraceCatalog.FishTableTypeListFix, FixErrorTraceCatalog.FishTableTypeListFixTipId,
+                availabilityId: FeatureAvailability.FishTable);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.PtgMedicalCare",
                 "KebabTweaks.Patch.PtgMedicalCare".Translate(),
                 "KebabTweaks.Patch.PtgMedicalCare.Tooltip".Translate(),
                 SupersededStandaloneMods.PtgMedicalCare,
@@ -1927,20 +2089,191 @@ namespace HSK.KebabTweaks
                 null,
                 FixErrorTraceCatalog.PtgMedicalCare, FixErrorTraceCatalog.PtgMedicalCareTipId,
                 availabilityId: FeatureAvailability.PtgMedical);
-
-            if (!FixSymptomProbe.IsSeedsPleaseSowFixLeftover())
+            if (!FixSymptomProbe.IsLoggingWoodLeaveFixLeftover())
             {
-                DrawSeedsPleaseSowFixPatchBlock(listing, fullWidth, leftover: false);
+                DrawLoggingWoodLeaveFixPatchBlock(listing, fullWidth, leftover: false);
             }
 
-            if (!FixSymptomProbe.IsNeanderthalChiefLeaderFixLeftover())
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.RatkinMercenaryAgeFix",
+                "KebabTweaks.Patch.RatkinMercenaryAgeFix".Translate(),
+                "KebabTweaks.Patch.RatkinMercenaryAgeFix.Tooltip".Translate(),
+                null,
+                ref EnableRatkinMercenaryAgeFix, AppliedRatkinMercenaryAgeFix, true, false,
+                ResetRatkinMercenaryAgeFix,
+                null,
+                FixErrorTraceCatalog.RatkinMercenaryAgeFix,
+                FixErrorTraceCatalog.RatkinMercenaryAgeFixTipId,
+                availabilityId: FeatureAvailability.Ratkin);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.RimatomicsGuidancePanelFix",
+                "KebabTweaks.Patch.RimatomicsGuidancePanelFix".Translate(),
+                "KebabTweaks.Patch.RimatomicsGuidancePanelFix.Tooltip".Translate(),
+                SupersededStandaloneMods.RimatomicsGuidancePanelFix,
+                ref EnableRimatomicsGuidancePanelFix, AppliedRimatomicsGuidancePanelFix,
+                true, true, ResetRimatomicsGuidancePanelFix,
+                null,
+                FixErrorTraceCatalog.RimatomicsGuidancePanelFix,
+                FixErrorTraceCatalog.RimatomicsGuidancePanelFixTipId,
+                availabilityId: FeatureAvailability.Rimatomics);
+            if (!FixSymptomProbe.IsMainMenuBgFitFixLeftover())
             {
-                DrawNeanderthalChiefLeaderFixPatchBlock(listing, fullWidth, leftover: false);
+                DrawMainMenuBgFitFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsAnomalyEspFleeFixLeftover())
+            {
+                DrawAnomalyEspFleeFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsRoofDamageAndFireFixLeftover())
+            {
+                DrawRoofDamageAndFireFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover())
+            {
+                DrawSkyfallerOpenLandingRoofFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsThickRoofRepairFixLeftover())
+            {
+                DrawThickRoofRepairFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsToggleableReadoutsGuiFixLeftover())
+            {
+                DrawToggleableReadoutsGuiFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.UnifiedXmlPathFix",
+                "KebabTweaks.Patch.UnifiedXmlPathFix".Translate(),
+                "KebabTweaks.Patch.UnifiedXmlPathFix.Tooltip".Translate(),
+                SupersededStandaloneMods.UnifiedXmlPathFix,
+                ref EnableUnifiedXmlPathFix, AppliedUnifiedXmlPathFix,
+                true, true, ResetUnifiedXmlPathFix,
+                null,
+                FixErrorTraceCatalog.UnifiedXmlPathFix,
+                FixErrorTraceCatalog.UnifiedXmlPathFixTipId,
+                availabilityId: FeatureAvailability.UnifiedXml);
+            if (!FixSymptomProbe.IsWikiRimRecipeCountFixLeftover())
+            {
+                DrawWikiRimRecipeCountFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsArchitectInfoBoxFpsFixLeftover())
+            {
+                DrawArchitectInfoBoxFpsFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsBreachAxeWorkAmountFixLeftover())
+            {
+                DrawBreachAxeWorkAmountFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsBurnWeaponBillFixLeftover())
+            {
+                DrawBurnWeaponBillFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsCatCrazyTimeLeftover())
+            {
+                DrawCatCrazyTimePatchBlock(listing, fullWidth, leftover: false, leadingSpacer: false);
             }
 
             if (!FixSymptomProbe.IsCraftStuffFixLeftover())
             {
                 DrawCraftStuffFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CraftableArmorsResearchFix",
+                "KebabTweaks.Patch.CraftableArmorsResearchFix".Translate(),
+                "KebabTweaks.Patch.CraftableArmorsResearchFix.Tooltip".Translate(),
+                null,
+                ref EnableCraftableArmorsResearchFix, AppliedCraftableArmorsResearchFix,
+                true, true, ResetCraftableArmorsResearchFix,
+                null,
+                availabilityId: FeatureAvailability.CraftableArmorsResearch);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.DebugLogSplitterDragFix",
+                "KebabTweaks.Patch.DebugLogSplitterDragFix".Translate(),
+                "KebabTweaks.Patch.DebugLogSplitterDragFix.Tooltip".Translate(),
+                null,
+                ref EnableDebugLogSplitterDragFix, AppliedDebugLogSplitterDragFix,
+                true, false, ResetDebugLogSplitterDragFix,
+                null,
+                FixErrorTraceCatalog.DebugLogSplitterDragFix,
+                FixErrorTraceCatalog.DebugLogSplitterDragFixTipId,
+                availabilityId: FeatureAvailability.DebugLog);
+            DrawDevToolbarIconFixPatchBlock(listing, fullWidth);
+            if (!FixSymptomProbe.IsUfFillFixLeftover())
+            {
+                DrawUfFillExtraIngredientsFixPatchBlock(listing, fullWidth, leftover: false, leadingSpacer: false);
+            }
+
+            DrawFishingBaitPickupFixPatchBlock(listing, fullWidth);
+            DrawFormingCaravanDoorFixPatchBlock(listing, fullWidth);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.GetActiveRitualsFix",
+                "KebabTweaks.Patch.GetActiveRitualsFix".Translate(),
+                "KebabTweaks.Patch.GetActiveRitualsFix.Tooltip".Translate(),
+                SupersededStandaloneMods.GetActiveRitualsFix,
+                ref EnableGetActiveRitualsFix, AppliedGetActiveRitualsFix, true, false, ResetGetActiveRitualsFix,
+                null,
+                FixErrorTraceCatalog.GetActiveRitualsFix, FixErrorTraceCatalog.GetActiveRitualsFixTipId,
+                availabilityId: FeatureAvailability.GetActiveRituals);
+            if (!FixSymptomProbe.IsHandlerFoodDropFixLeftover())
+            {
+                DrawHandlerFoodDropFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsRimatomicsHelFpsFixLeftover())
+            {
+                DrawRimatomicsHelFpsFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.IdleErrorWanderFix",
+                "KebabTweaks.Patch.IdleErrorWanderFix".Translate(),
+                "KebabTweaks.Patch.IdleErrorWanderFix.Tooltip".Translate(),
+                SupersededStandaloneMods.IdleErrorWanderFix,
+                ref EnableIdleErrorWanderFix, AppliedIdleErrorWanderFix, true, false, ResetIdleErrorWanderFix,
+                null,
+                FixErrorTraceCatalog.IdleErrorWanderFix, FixErrorTraceCatalog.IdleErrorWanderFixTipId,
+                availabilityId: FeatureAvailability.IdleErrorWander);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CompressibleOverlapFix",
+                "KebabTweaks.Patch.CompressibleOverlapFix".Translate(),
+                "KebabTweaks.Patch.CompressibleOverlapFix.Tooltip".Translate(),
+                null,
+                ref EnableCompressibleOverlapFix, AppliedCompressibleOverlapFix, true, false,
+                ResetCompressibleOverlapFix,
+                null,
+                FixErrorTraceCatalog.CompressibleOverlapFix, FixErrorTraceCatalog.CompressibleOverlapFixTipId,
+                researchLink: FeatureResearchLinkCatalog.CompressibleOverlapFix,
+                availabilityId: FeatureAvailability.Compressible);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.SaveSettingsLoadFix",
+                "KebabTweaks.Patch.SaveSettingsLoadFix".Translate(),
+                "KebabTweaks.Patch.SaveSettingsLoadFix.Tooltip".Translate(),
+                null,
+                ref EnableSaveSettingsLoadFix, AppliedSaveSettingsLoadFix,
+                true, false, ResetSaveSettingsLoadFix,
+                null,
+                FixErrorTraceCatalog.SaveSettingsLoadFix,
+                FixErrorTraceCatalog.SaveSettingsLoadFixTipId,
+                researchLink: FeatureResearchLinkCatalog.SaveSettingsLoadFix,
+                availabilityId: FeatureAvailability.SaveSettings);
+            if (!FixSymptomProbe.IsSeedsPleaseSowFixLeftover())
+            {
+                DrawSeedsPleaseSowFixPatchBlock(listing, fullWidth, leftover: false);
+            }
+
+            if (!FixSymptomProbe.IsSoldPawnExitGoodwillFixLeftover())
+            {
+                DrawSoldPawnExitGoodwillFixPatchBlock(listing, fullWidth, leftover: false);
             }
 
             if (!FixSymptomProbe.IsStartingPawnChildAgeFixLeftover())
@@ -1953,12 +2286,19 @@ namespace HSK.KebabTweaks
                 DrawStartingPawnNameFixPatchBlock(listing, fullWidth, leftover: false);
             }
 
-            if (!FixSymptomProbe.IsAnomalyEspFleeFixLeftover())
-            {
-                DrawAnomalyEspFleeFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.StorageSettingsAllowedToAcceptFix",
+                "KebabTweaks.Patch.StorageSettingsAllowedToAcceptFix".Translate(),
+                "KebabTweaks.Patch.StorageSettingsAllowedToAcceptFix.Tooltip".Translate(),
+                null,
+                ref EnableStorageSettingsAllowedToAcceptFix, AppliedStorageSettingsAllowedToAcceptFix,
+                true, false, ResetStorageSettingsAllowedToAcceptFix,
+                null,
+                FixErrorTraceCatalog.StorageSettingsAllowedToAcceptFix,
+                FixErrorTraceCatalog.StorageSettingsAllowedToAcceptFixTipId,
+                availabilityId: FeatureAvailability.StorageSettings);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.StratumSolarRoofEnergyTabFix",
                 "KebabTweaks.Patch.StratumSolarRoofEnergyTabFix".Translate(),
                 "KebabTweaks.Patch.StratumSolarRoofEnergyTabFix.Tooltip".Translate(),
                 null,
@@ -1967,159 +2307,53 @@ namespace HSK.KebabTweaks
                 null,
                 researchLink: FeatureResearchLinkCatalog.StratumSolarRoofEnergyTabFix,
                 availabilityId: FeatureAvailability.StratumSolar);
-
             DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.MapPreviewRngBaselineFix".Translate(),
-                "KebabTweaks.Patch.MapPreviewRngBaselineFix.Tooltip".Translate(),
-                SupersededStandaloneMods.MapPreviewRngBaselineFix,
-                ref EnableMapPreviewRngBaselineFix, AppliedMapPreviewRngBaselineFix,
-                true, true, ResetMapPreviewRngBaselineFix,
+                "KebabTweaks.Patch.TakeFromMending",
+                "KebabTweaks.Patch.TakeFromMending".Translate(),
+                "KebabTweaks.Patch.TakeFromMending.Tooltip".Translate(),
+                SupersededStandaloneMods.TakeFromMending,
+                ref EnableTakeFromMending, AppliedTakeFromMending, true, false, ResetTakeFromMending,
                 null,
-                FixErrorTraceCatalog.MapPreviewRngBaselineFix,
-                FixErrorTraceCatalog.MapPreviewRngBaselineFixTipId,
-                availabilityId: FeatureAvailability.MapPreview);
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.UnifiedXmlPathFix".Translate(),
-                "KebabTweaks.Patch.UnifiedXmlPathFix.Tooltip".Translate(),
-                SupersededStandaloneMods.UnifiedXmlPathFix,
-                ref EnableUnifiedXmlPathFix, AppliedUnifiedXmlPathFix,
-                true, true, ResetUnifiedXmlPathFix,
-                null,
-                FixErrorTraceCatalog.UnifiedXmlPathFix,
-                FixErrorTraceCatalog.UnifiedXmlPathFixTipId,
-                availabilityId: FeatureAvailability.UnifiedXml);
-
-            if (!FixSymptomProbe.IsMainMenuBgFitFixLeftover())
-            {
-                DrawMainMenuBgFitFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsToggleableReadoutsGuiFixLeftover())
-            {
-                DrawToggleableReadoutsGuiFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.RimatomicsGuidancePanelFix".Translate(),
-                "KebabTweaks.Patch.RimatomicsGuidancePanelFix.Tooltip".Translate(),
-                SupersededStandaloneMods.RimatomicsGuidancePanelFix,
-                ref EnableRimatomicsGuidancePanelFix, AppliedRimatomicsGuidancePanelFix,
-                true, true, ResetRimatomicsGuidancePanelFix,
-                null,
-                FixErrorTraceCatalog.RimatomicsGuidancePanelFix,
-                FixErrorTraceCatalog.RimatomicsGuidancePanelFixTipId,
-                availabilityId: FeatureAvailability.Rimatomics);
-
-            if (!FixSymptomProbe.IsBurnWeaponBillFixLeftover())
-            {
-                DrawBurnWeaponBillFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsBreachAxeWorkAmountFixLeftover())
-            {
-                DrawBreachAxeWorkAmountFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsRawFungusBillFixLeftover())
-            {
-                DrawRawFungusBillFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsArchitectInfoBoxFpsFixLeftover())
-            {
-                DrawArchitectInfoBoxFpsFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsRimatomicsHelFpsFixLeftover())
-            {
-                DrawRimatomicsHelFpsFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsDiseaseComplicationFixLeftover())
-            {
-                DrawDiseaseComplicationFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsTraitGainFixLeftover())
-            {
-                DrawTraitGainFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsSoldPawnExitGoodwillFixLeftover())
-            {
-                DrawSoldPawnExitGoodwillFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsFactionBombardmentOneSideFixLeftover())
-            {
-                DrawFactionBombardmentOneSideFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsTurretUndraftLastShotFixLeftover())
-            {
-                DrawTurretUndraftLastShotFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsHugsLibLogPathFixLeftover())
-            {
-                DrawHugsLibLogPathFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsWikiRimRecipeCountFixLeftover())
-            {
-                DrawWikiRimRecipeCountFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
+                FixErrorTraceCatalog.TakeFromMending, FixErrorTraceCatalog.TakeFromMendingTipId,
+                leadingSpacer: false,
+                researchLink: FeatureResearchLinkCatalog.TakeFromMending,
+                availabilityId: FeatureAvailability.TakeFromMending);
             if (!FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover())
             {
                 DrawTerrainUnderBuildingsFixPatchBlock(listing, fullWidth, leftover: false);
             }
 
-            if (!FixSymptomProbe.IsHandlerFoodDropFixLeftover())
-            {
-                DrawHandlerFoodDropFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsRoofDamageAndFireFixLeftover())
-            {
-                DrawRoofDamageAndFireFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
             DrawPatchBlock(listing, fullWidth,
-                "KebabTweaks.Patch.CraftableArmorsResearchFix".Translate(),
-                "KebabTweaks.Patch.CraftableArmorsResearchFix.Tooltip".Translate(),
+                "KebabTweaks.Patch.TradeCaravanLordFix",
+                "KebabTweaks.Patch.TradeCaravanLordFix".Translate(),
+                "KebabTweaks.Patch.TradeCaravanLordFix.Tooltip".Translate(),
+                SupersededStandaloneMods.TradeCaravanLordFix,
+                ref EnableTradeCaravanLordFix, AppliedTradeCaravanLordFix, true, false, ResetTradeCaravanLordFix,
                 null,
-                ref EnableCraftableArmorsResearchFix, AppliedCraftableArmorsResearchFix,
-                true, true, ResetCraftableArmorsResearchFix,
+                FixErrorTraceCatalog.TradeCaravanLordFix, FixErrorTraceCatalog.TradeCaravanLordFixTipId,
+                availabilityId: FeatureAvailability.TradeCaravan);
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.TraderCaravanStayFix",
+                "KebabTweaks.Patch.TraderCaravanStayFix".Translate(),
+                "KebabTweaks.Patch.TraderCaravanStayFix.Tooltip".Translate(),
                 null,
-                availabilityId: FeatureAvailability.CraftableArmorsResearch);
-
-            if (!FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover())
+                ref EnableTraderCaravanStayFix, AppliedTraderCaravanStayFix, true, false,
+                ResetTraderCaravanStayFix,
+                null,
+                availabilityId: FeatureAvailability.TraderStay);
+            if (!FixSymptomProbe.IsNeanderthalChiefLeaderFixLeftover())
             {
-                DrawSkyfallerOpenLandingRoofFixPatchBlock(listing, fullWidth, leftover: false);
+                DrawNeanderthalChiefLeaderFixPatchBlock(listing, fullWidth, leftover: false);
             }
-
-            if (!FixSymptomProbe.IsLoggingWoodLeaveFixLeftover())
-            {
-                DrawLoggingWoodLeaveFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            if (!FixSymptomProbe.IsThickRoofRepairFixLeftover())
-            {
-                DrawThickRoofRepairFixPatchBlock(listing, fullWidth, leftover: false);
-            }
-
-            DrawPrisonerCaravanWeaponFixPatchBlock(listing, fullWidth);
-            DrawFishingBaitPickupFixPatchBlock(listing, fullWidth);
-            DrawLocksPetDoorFixPatchBlock(listing, fullWidth);
-            DrawFormingCaravanDoorFixPatchBlock(listing, fullWidth);
-            DrawCellDoorFixPatchBlock(listing, fullWidth);
-            DrawDevToolbarIconFixPatchBlock(listing, fullWidth);
 
             if (HasAnyObsoleteLeftover())
             {
                 DrawObsoleteFixesSection(listing, fullWidth);
+            }
+
+            if (FeatureListSearchActive() && featureSearchDrawn == 0)
+            {
+                DrawNotificationsSearchNoMatchesRow(listing);
             }
         }
 
@@ -2146,18 +2380,14 @@ namespace HSK.KebabTweaks
         private void DrawKebabSwitchesBlock(Listing_Standard listing, float fullWidth)
         {
             bool notificationsBlocked = FeatureAvailability.IsBlocked(FeatureAvailability.KebabSwitches);
-            DrawFeatureHeaderWithResetOnly(
-                listing,
-                "KebabTweaks.KebabSwitches.Header".Translate(),
-                ResetKebabSwitches,
-                SupersededStandaloneMods.KebabSwitches);
-
             DrawFeatureBodyPanel(listing, fullWidth, () =>
             {
                 bool searchActive = NotificationsSearchQueryActive();
+                bool additionalHeaderMatch = searchActive && NotificationsSearchKeyedMatches("KebabSwitches.AdditionalHeader");
                 bool screenHeaderMatch = searchActive && NotificationsSearchKeyedMatches("KebabSwitches.ScreenMessagesHeader");
                 bool letterHeaderMatch = searchActive && NotificationsSearchKeyedMatches("KebabSwitches.LettersHeader");
                 bool alertHeaderMatch = searchActive && NotificationsSearchKeyedMatches("KebabSwitches.AlertsHeader");
+                bool showAdditional = !searchActive || additionalHeaderMatch || AdditionalNoticeSearchMatches();
                 bool showScreen = !searchActive || screenHeaderMatch || CountMatchingScreenMessages() > 0;
                 bool showLetters = !searchActive || letterHeaderMatch || CountMatchingLetters() > 0;
                 bool showAlerts = !searchActive || alertHeaderMatch || CountMatchingAlerts() > 0;
@@ -2190,10 +2420,30 @@ namespace HSK.KebabTweaks
 
                 DrawSettingsRowSeparator(listing, fullWidth);
 
-                DrawNotificationsSearchRow(listing);
-                DrawSettingsRowSeparator(listing, fullWidth);
-
                 bool drewCatalogSection = false;
+                if (showAdditional)
+                {
+                    DrawSettingsCheckboxHeightSpacer(listing);
+                    DrawNotificationSection(
+                        listing,
+                        fullWidth,
+                        "KebabSwitches.AdditionalHeader".Translate(),
+                        AddWildPredatorsNearbyMessage,
+                        value => AddWildPredatorsNearbyMessage = value,
+                        true,
+                        () =>
+                        {
+                            DrawSettingsCheckboxRow(
+                                listing,
+                                "KebabSwitches.AddWildPredatorsNearby".Translate(),
+                                ref AddWildPredatorsNearbyMessage,
+                                true,
+                                "KebabSwitches.AddWildPredatorsNearby.Tooltip".Translate());
+                            DrawSettingsRowSeparator(listing, fullWidth);
+                        });
+                    drewCatalogSection = true;
+                }
+
                 if (showScreen)
                 {
                     DrawSettingsCheckboxHeightSpacer(listing);
@@ -2302,13 +2552,13 @@ namespace HSK.KebabTweaks
                         });
                 }
 
-                bool anyHit = showScreen || showLetters || showAlerts;
+                bool anyHit = showAdditional || showScreen || showLetters || showAlerts;
                 NotificationsSearchWidget.noResultsMatched = searchActive && !anyHit;
                 if (searchActive && !anyHit)
                 {
                     DrawNotificationsSearchNoMatchesRow(listing);
                 }
-            }, interactive: !notificationsBlocked);
+            }, interactive: !notificationsBlocked, drawRainbowTop: false);
         }
 
         /// <summary>
@@ -2505,6 +2755,13 @@ namespace HSK.KebabTweaks
             return NotificationsSearchHaystackMatches(NotificationSearchTexts.ForKeyed(key));
         }
 
+        static bool AdditionalNoticeSearchMatches()
+        {
+            return NotificationsSearchKeyedMatches("KebabSwitches.AddWildPredatorsNearby")
+                || NotificationsSearchKeyedMatches("KebabSwitches.AddWildPredatorsNearby.Tooltip")
+                || NotificationsSearchKeyedMatches("KebabSwitches.WildPredatorsNearby");
+        }
+
         /// <summary>
         /// Obsolete leftover fixes for this launch. Hidden when the probe found none.
         ///
@@ -2512,98 +2769,11 @@ namespace HSK.KebabTweaks
         /// </summary>
         private void DrawObsoleteFixesSection(Listing_Standard listing, float fullWidth)
         {
-            listing.GetRect(ObsoleteHeaderLeadingSpacerHeight);
-            DrawObsoleteFixesEnableHeaderRow(listing);
-            DrawSettingsRowSeparator(listing, fullWidth);
-            DrawFeatureBodyPanel(
-                listing,
-                fullWidth,
-                () =>
-                {
-                    DrawSettingsCheckboxRow(
-                        listing,
-                        "KebabTweaks.DoNotResetObsoleteFixesOnReload".Translate(),
-                        ref DoNotResetObsoleteFixesOnReload,
-                        false,
-                        "KebabTweaks.DoNotResetObsoleteFixesOnReload.Tooltip".Translate());
-                },
-                interactive: true,
-                drawRainbowTop: false);
-
-            if (FixSymptomProbe.IsUfFillFixLeftover())
+            void DrawRows()
             {
-                DrawUfFillExtraIngredientsFixPatchBlock(listing, fullWidth, leftover: true,
-                    leadingSpacer: true);
-            }
-
-            if (FixSymptomProbe.IsCatCrazyTimeLeftover())
+            if (FixSymptomProbe.IsTurretUndraftLastShotFixLeftover())
             {
-                DrawCatCrazyTimePatchBlock(listing, fullWidth, leftover: true, leadingSpacer: true);
-            }
-
-            if (FixSymptomProbe.IsCraftStuffFixLeftover())
-            {
-                DrawCraftStuffFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsStartingPawnChildAgeFixLeftover())
-            {
-                DrawStartingPawnChildAgeFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsNeanderthalChiefLeaderFixLeftover())
-            {
-                DrawNeanderthalChiefLeaderFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsStartingPawnNameFixLeftover())
-            {
-                DrawStartingPawnNameFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsSeedsPleaseSowFixLeftover())
-            {
-                DrawSeedsPleaseSowFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsBurnWeaponBillFixLeftover())
-            {
-                DrawBurnWeaponBillFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsBreachAxeWorkAmountFixLeftover())
-            {
-                DrawBreachAxeWorkAmountFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsRawFungusBillFixLeftover())
-            {
-                DrawRawFungusBillFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsAnomalyEspFleeFixLeftover())
-            {
-                DrawAnomalyEspFleeFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsMainMenuBgFitFixLeftover())
-            {
-                DrawMainMenuBgFitFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsToggleableReadoutsGuiFixLeftover())
-            {
-                DrawToggleableReadoutsGuiFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsArchitectInfoBoxFpsFixLeftover())
-            {
-                DrawArchitectInfoBoxFpsFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsRimatomicsHelFpsFixLeftover())
-            {
-                DrawRimatomicsHelFpsFixPatchBlock(listing, fullWidth, leftover: true);
+                DrawTurretUndraftLastShotFixPatchBlock(listing, fullWidth, leftover: true);
             }
 
             if (FixSymptomProbe.IsDiseaseComplicationFixLeftover())
@@ -2611,24 +2781,19 @@ namespace HSK.KebabTweaks
                 DrawDiseaseComplicationFixPatchBlock(listing, fullWidth, leftover: true);
             }
 
-            if (FixSymptomProbe.IsTraitGainFixLeftover())
-            {
-                DrawTraitGainFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
-            if (FixSymptomProbe.IsSoldPawnExitGoodwillFixLeftover())
-            {
-                DrawSoldPawnExitGoodwillFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
             if (FixSymptomProbe.IsFactionBombardmentOneSideFixLeftover())
             {
                 DrawFactionBombardmentOneSideFixPatchBlock(listing, fullWidth, leftover: true);
             }
 
-            if (FixSymptomProbe.IsTurretUndraftLastShotFixLeftover())
+            if (FixSymptomProbe.IsRawFungusBillFixLeftover())
             {
-                DrawTurretUndraftLastShotFixPatchBlock(listing, fullWidth, leftover: true);
+                DrawRawFungusBillFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsTraitGainFixLeftover())
+            {
+                DrawTraitGainFixPatchBlock(listing, fullWidth, leftover: true);
             }
 
             if (FixSymptomProbe.IsHugsLibLogPathFixLeftover())
@@ -2636,19 +2801,19 @@ namespace HSK.KebabTweaks
                 DrawHugsLibLogPathFixPatchBlock(listing, fullWidth, leftover: true);
             }
 
-            if (FixSymptomProbe.IsWikiRimRecipeCountFixLeftover())
+            if (FixSymptomProbe.IsLoggingWoodLeaveFixLeftover())
             {
-                DrawWikiRimRecipeCountFixPatchBlock(listing, fullWidth, leftover: true);
+                DrawLoggingWoodLeaveFixPatchBlock(listing, fullWidth, leftover: true);
             }
 
-            if (FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover())
+            if (FixSymptomProbe.IsMainMenuBgFitFixLeftover())
             {
-                DrawTerrainUnderBuildingsFixPatchBlock(listing, fullWidth, leftover: true);
+                DrawMainMenuBgFitFixPatchBlock(listing, fullWidth, leftover: true);
             }
 
-            if (FixSymptomProbe.IsHandlerFoodDropFixLeftover())
+            if (FixSymptomProbe.IsAnomalyEspFleeFixLeftover())
             {
-                DrawHandlerFoodDropFixPatchBlock(listing, fullWidth, leftover: true);
+                DrawAnomalyEspFleeFixPatchBlock(listing, fullWidth, leftover: true);
             }
 
             if (FixSymptomProbe.IsRoofDamageAndFireFixLeftover())
@@ -2661,20 +2826,109 @@ namespace HSK.KebabTweaks
                 DrawSkyfallerOpenLandingRoofFixPatchBlock(listing, fullWidth, leftover: true);
             }
 
-            if (FixSymptomProbe.IsLoggingWoodLeaveFixLeftover())
-            {
-                DrawLoggingWoodLeaveFixPatchBlock(listing, fullWidth, leftover: true);
-            }
-
             if (FixSymptomProbe.IsThickRoofRepairFixLeftover())
             {
                 DrawThickRoofRepairFixPatchBlock(listing, fullWidth, leftover: true);
             }
+
+            if (FixSymptomProbe.IsToggleableReadoutsGuiFixLeftover())
+            {
+                DrawToggleableReadoutsGuiFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsWikiRimRecipeCountFixLeftover())
+            {
+                DrawWikiRimRecipeCountFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsArchitectInfoBoxFpsFixLeftover())
+            {
+                DrawArchitectInfoBoxFpsFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsBreachAxeWorkAmountFixLeftover())
+            {
+                DrawBreachAxeWorkAmountFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsBurnWeaponBillFixLeftover())
+            {
+                DrawBurnWeaponBillFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsCatCrazyTimeLeftover())
+            {
+                DrawCatCrazyTimePatchBlock(listing, fullWidth, leftover: true, leadingSpacer: true);
+            }
+
+            if (FixSymptomProbe.IsCraftStuffFixLeftover())
+            {
+                DrawCraftStuffFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsUfFillFixLeftover())
+            {
+                DrawUfFillExtraIngredientsFixPatchBlock(listing, fullWidth, leftover: true,
+                    leadingSpacer: true);
+            }
+
+            if (FixSymptomProbe.IsHandlerFoodDropFixLeftover())
+            {
+                DrawHandlerFoodDropFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsRimatomicsHelFpsFixLeftover())
+            {
+                DrawRimatomicsHelFpsFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsSeedsPleaseSowFixLeftover())
+            {
+                DrawSeedsPleaseSowFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsSoldPawnExitGoodwillFixLeftover())
+            {
+                DrawSoldPawnExitGoodwillFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsStartingPawnChildAgeFixLeftover())
+            {
+                DrawStartingPawnChildAgeFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsStartingPawnNameFixLeftover())
+            {
+                DrawStartingPawnNameFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsTerrainUnderBuildingsFixLeftover())
+            {
+                DrawTerrainUnderBuildingsFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+
+            if (FixSymptomProbe.IsNeanderthalChiefLeaderFixLeftover())
+            {
+                DrawNeanderthalChiefLeaderFixPatchBlock(listing, fullWidth, leftover: true);
+            }
+            }
+
+            if (!DrawObsoleteSectionIfSearched(DrawRows))
+            {
+                return;
+            }
+
+            DrawSettingsCheckboxHeightSpacer(listing);
+            DrawObsoleteFixesEnableHeaderRow(listing);
+            DrawSectionRainbowLine(listing, fullWidth);
+            drawingObsoleteSection = true;
+            DrawRows();
+            drawingObsoleteSection = false;
         }
 
         private void DrawObsoleteFixesEnableHeaderRow(Listing_Standard listing)
         {
-            DrawPatchEnableHeaderRow(
+            Rect row = DrawPatchEnableHeaderRow(
                 listing,
                 "KebabTweaks.ObsoleteFixes".Translate(),
                 null,
@@ -2685,6 +2939,59 @@ namespace HSK.KebabTweaks
                 false,
                 ResetObsoleteFixes,
                 confirmEnable: true);
+            DrawObsoleteDoNotResetOnHeader(row, ref DoNotResetObsoleteFixesOnReload);
+        }
+
+        /// <summary>
+        /// Draws the rainbow line under an Obsolete section title.
+        ///
+        /// Рисует радужную линию под заголовком раздела Устаревшие.
+        /// </summary>
+        private static void DrawSectionRainbowLine(Listing_Standard listing, float fullWidth)
+        {
+            Rect lineRect = listing.GetRect(1f);
+            lineRect.x = 0f;
+            lineRect.width = fullWidth;
+            DrawGradientLine(lineRect);
+        }
+
+        /// <summary>
+        /// Draws Do not reset on reload on the left of the Obsolete header. The section enable
+        /// and its reset stay on the right.
+        ///
+        /// Рисует «Не сбрасывать при перезагрузке» слева в заголовке Устаревшие. Включение раздела
+        /// и его сброс остаются справа.
+        /// </summary>
+        private static void DrawObsoleteDoNotResetOnHeader(Rect row, ref bool persist)
+        {
+            string label = "KebabTweaks.DoNotResetObsoleteFixesOnReload".Translate();
+            string tip = "KebabTweaks.DoNotResetObsoleteFixesOnReload.Tooltip".Translate();
+            Vector2 labelSize = CalcUnwrappedLabelSize(label);
+            float width = labelSize.x + CheckboxControlSize + 8f;
+            float limit = row.width * 0.46f;
+            if (width > limit)
+            {
+                width = limit;
+            }
+
+            Rect box = new Rect(row.x + 4f, row.y, width, row.height);
+            if (!tip.NullOrEmpty())
+            {
+                if (Mouse.IsOver(box))
+                {
+                    Widgets.DrawHighlight(box);
+                }
+
+                TooltipHandler.TipRegion(box, tip);
+            }
+
+            bool shown = persist;
+            Widgets.CheckboxLabeled(box, label, ref shown);
+            persist = shown;
+            if (shown)
+            {
+                DrawNonDefaultTextUnderline(box, label, TextAnchor.MiddleLeft);
+            }
         }
 
         private void DrawCatCrazyTimePatchBlock(
@@ -2694,6 +3001,7 @@ namespace HSK.KebabTweaks
             bool leadingSpacer)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CatCrazyTime",
                 "KebabTweaks.Patch.CatCrazyTime".Translate(),
                 "KebabTweaks.Patch.CatCrazyTime.Tooltip".Translate(),
                 SupersededStandaloneMods.CatCrazyTime,
@@ -2713,6 +3021,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CraftStuffFix",
                 "KebabTweaks.Patch.CraftStuffFix".Translate(),
                 "KebabTweaks.Patch.CraftStuffFix.Tooltip".Translate(),
                 null,
@@ -2731,6 +3040,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.TribalLeaderFix",
                 "KebabTweaks.Patch.TribalLeaderFix".Translate(),
                 "KebabTweaks.Patch.TribalLeaderFix.Tooltip".Translate(),
                 SupersededStandaloneMods.NeanderthalChiefLeaderFix,
@@ -2751,6 +3061,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.StartingPawnChildAgeFix",
                 "KebabTweaks.Patch.StartingPawnChildAgeFix".Translate(),
                 "KebabTweaks.Patch.StartingPawnChildAgeFix.Tooltip".Translate(),
                 null,
@@ -2771,6 +3082,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.StartingPawnNameFix",
                 "KebabTweaks.Patch.StartingPawnNameFix".Translate(),
                 "KebabTweaks.Patch.StartingPawnNameFix.Tooltip".Translate(),
                 null,
@@ -2789,6 +3101,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.SeedsPleaseSowFix",
                 "KebabTweaks.Patch.SeedsPleaseSowFix".Translate(),
                 "KebabTweaks.Patch.SeedsPleaseSowFix.Tooltip".Translate(),
                 SupersededStandaloneMods.SeedsPleaseSowFix,
@@ -2809,19 +3122,13 @@ namespace HSK.KebabTweaks
             bool leadingSpacer)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.UfFillExtraIngredientsFix",
                 "KebabTweaks.Patch.UfFillExtraIngredientsFix".Translate(),
                 "KebabTweaks.Patch.UfFillExtraIngredientsFix.Tooltip".Translate(),
                 null,
                 ref EnableUfFillExtraIngredientsFix, AppliedUfFillExtraIngredientsFix,
                 !leftover, false, ResetUfFillExtraIngredientsFix,
-                () =>
-                {
-                    DrawSettingsCheckboxRow(listing,
-                        "KebabTweaks.Patch.UfFillExtraIngredientsFix.CapPickup".Translate(),
-                        ref EnableUfFillCapPickupToBillCount, true,
-                        "KebabTweaks.Patch.UfFillExtraIngredientsFix.CapPickupTooltip".Translate(),
-                        !FeatureAvailability.IsBlocked(FeatureAvailability.UfFillCap));
-                },
+                null,
                 FixErrorTraceCatalog.UfFillExtraIngredientsFix,
                 FixErrorTraceCatalog.UfFillExtraIngredientsFixTipId,
                 leadingSpacer: leadingSpacer,
@@ -2837,6 +3144,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.MainMenuBgFitFix",
                 "KebabTweaks.Patch.MainMenuBgFitFix".Translate(),
                 "KebabTweaks.Patch.MainMenuBgFitFix.Tooltip".Translate(),
                 SupersededStandaloneMods.MainMenuBgFitFix,
@@ -2856,6 +3164,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.ToggleableReadoutsGuiFix",
                 "KebabTweaks.Patch.ToggleableReadoutsGuiFix".Translate(),
                 "KebabTweaks.Patch.ToggleableReadoutsGuiFix.Tooltip".Translate(),
                 null,
@@ -2875,6 +3184,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.HugsLibLogPathFix",
                 "KebabTweaks.Patch.HugsLibLogPathFix".Translate(),
                 "KebabTweaks.Patch.HugsLibLogPathFix.Tooltip".Translate(),
                 null,
@@ -2894,6 +3204,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.WikiRimRecipeCountFix",
                 "KebabTweaks.Patch.WikiRimRecipeCountFix".Translate(),
                 "KebabTweaks.Patch.WikiRimRecipeCountFix.Tooltip".Translate(),
                 null,
@@ -2911,6 +3222,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.TerrainUnderBuildingsFix",
                 "KebabTweaks.Patch.TerrainUnderBuildingsFix".Translate(),
                 "KebabTweaks.Patch.TerrainUnderBuildingsFix.Tooltip".Translate(),
                 null,
@@ -2928,6 +3240,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.HandlerFoodDropFix",
                 "KebabTweaks.Patch.HandlerFoodDropFix".Translate(),
                 "KebabTweaks.Patch.HandlerFoodDropFix.Tooltip".Translate(),
                 null,
@@ -2946,6 +3259,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.RoofDamageAndFireFix",
                 "KebabTweaks.Patch.RoofDamageAndFireFix".Translate(),
                 "KebabTweaks.Patch.RoofDamageAndFireFix.Tooltip".Translate(),
                 null,
@@ -2963,6 +3277,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.SkyfallerOpenLandingRoofFix",
                 "KebabTweaks.Patch.SkyfallerOpenLandingRoofFix".Translate(),
                 "KebabTweaks.Patch.SkyfallerOpenLandingRoofFix.Tooltip".Translate(),
                 null,
@@ -2980,6 +3295,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.LoggingWoodLeaveFix",
                 "KebabTweaks.Patch.LoggingWoodLeaveFix".Translate(),
                 "KebabTweaks.Patch.LoggingWoodLeaveFix.Tooltip".Translate(),
                 null,
@@ -2997,6 +3313,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.ThickRoofRepairFix",
                 "KebabTweaks.Patch.ThickRoofRepairFix".Translate(),
                 "KebabTweaks.Patch.ThickRoofRepairFix.Tooltip".Translate(),
                 null,
@@ -3011,6 +3328,7 @@ namespace HSK.KebabTweaks
         private void DrawPrisonerCaravanWeaponFixPatchBlock(Listing_Standard listing, float fullWidth)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.PrisonerCaravanWeaponFix",
                 "KebabTweaks.Patch.PrisonerCaravanWeaponFix".Translate(),
                 "KebabTweaks.Patch.PrisonerCaravanWeaponFix.Tooltip".Translate(),
                 null,
@@ -3024,6 +3342,7 @@ namespace HSK.KebabTweaks
         private void DrawFishingBaitPickupFixPatchBlock(Listing_Standard listing, float fullWidth)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.FishingBaitPickupFix",
                 "KebabTweaks.Patch.FishingBaitPickupFix".Translate(),
                 "KebabTweaks.Patch.FishingBaitPickupFix.Tooltip".Translate(),
                 null,
@@ -3037,6 +3356,7 @@ namespace HSK.KebabTweaks
         private void DrawLocksPetDoorFixPatchBlock(Listing_Standard listing, float fullWidth)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.LocksPetDoorFix",
                 "KebabTweaks.Patch.LocksPetDoorFix".Translate(),
                 "KebabTweaks.Patch.LocksPetDoorFix.Tooltip".Translate(),
                 null,
@@ -3049,6 +3369,7 @@ namespace HSK.KebabTweaks
         private void DrawFormingCaravanDoorFixPatchBlock(Listing_Standard listing, float fullWidth)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.FormingCaravanDoorFix",
                 "KebabTweaks.Patch.FormingCaravanDoorFix".Translate(),
                 "KebabTweaks.Patch.FormingCaravanDoorFix.Tooltip".Translate(),
                 null,
@@ -3061,6 +3382,7 @@ namespace HSK.KebabTweaks
         private void DrawCellDoorFixPatchBlock(Listing_Standard listing, float fullWidth)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CellDoorFix",
                 "KebabTweaks.Patch.CellDoorFix".Translate(),
                 "KebabTweaks.Patch.CellDoorFix.Tooltip".Translate(),
                 null,
@@ -3073,6 +3395,7 @@ namespace HSK.KebabTweaks
         private void DrawDevToolbarIconFixPatchBlock(Listing_Standard listing, float fullWidth)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.DevToolbarIconFix",
                 "KebabTweaks.Patch.DevToolbarIconFix".Translate(),
                 "KebabTweaks.Patch.DevToolbarIconFix.Tooltip".Translate(),
                 null,
@@ -3088,6 +3411,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.BurnWeaponBillFix",
                 "KebabTweaks.Patch.BurnWeaponBillFix".Translate(),
                 "KebabTweaks.Patch.BurnWeaponBillFix.Tooltip".Translate(),
                 null,
@@ -3107,6 +3431,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.BreachAxeWorkAmountFix",
                 "KebabTweaks.Patch.BreachAxeWorkAmountFix".Translate(),
                 "KebabTweaks.Patch.BreachAxeWorkAmountFix.Tooltip".Translate(),
                 null,
@@ -3126,6 +3451,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.RawFungusBillFix",
                 "KebabTweaks.Patch.RawFungusBillFix".Translate(),
                 "KebabTweaks.Patch.RawFungusBillFix.Tooltip".Translate(),
                 null,
@@ -3145,6 +3471,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.ArchitectInfoBoxFpsFix",
                 "KebabTweaks.Patch.ArchitectInfoBoxFpsFix".Translate(),
                 "KebabTweaks.Patch.ArchitectInfoBoxFpsFix.Tooltip".Translate(),
                 null,
@@ -3162,6 +3489,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.RimatomicsHelFpsFix",
                 "KebabTweaks.Patch.RimatomicsHelFpsFix".Translate(),
                 "KebabTweaks.Patch.RimatomicsHelFpsFix.Tooltip".Translate(),
                 null,
@@ -3179,6 +3507,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.DiseaseComplicationFix",
                 "KebabTweaks.Patch.DiseaseComplicationFix".Translate(),
                 "KebabTweaks.Patch.DiseaseComplicationFix.Tooltip".Translate(),
                 null,
@@ -3196,6 +3525,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.TraitGainFix",
                 "KebabTweaks.Patch.TraitGainFix".Translate(),
                 "KebabTweaks.Patch.TraitGainFix.Tooltip".Translate(),
                 null,
@@ -3213,6 +3543,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.SoldPawnExitGoodwillFix",
                 "KebabTweaks.Patch.SoldPawnExitGoodwillFix".Translate(),
                 "KebabTweaks.Patch.SoldPawnExitGoodwillFix.Tooltip".Translate(),
                 null,
@@ -3230,6 +3561,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.FactionBombardmentOneSideFix",
                 "KebabTweaks.Patch.FactionBombardmentOneSideFix".Translate(),
                 "KebabTweaks.Patch.FactionBombardmentOneSideFix.Tooltip".Translate(),
                 null,
@@ -3247,6 +3579,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.TurretUndraftLastShotFix",
                 "KebabTweaks.Patch.TurretUndraftLastShotFix".Translate(),
                 "KebabTweaks.Patch.TurretUndraftLastShotFix.Tooltip".Translate(),
                 null,
@@ -3264,6 +3597,7 @@ namespace HSK.KebabTweaks
             bool leftover)
         {
             DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.AnomalyEspFleeFix",
                 "KebabTweaks.Patch.AnomalyEspFleeFix".Translate(),
                 "KebabTweaks.Patch.AnomalyEspFleeFix.Tooltip".Translate(),
                 null,
@@ -3279,6 +3613,7 @@ namespace HSK.KebabTweaks
         private void DrawPatchBlock(
             Listing_Standard listing,
             float fullWidth,
+            string titleKey,
             string headerLabel,
             string headerTooltip,
             string supersededPackageId,
@@ -3297,15 +3632,24 @@ namespace HSK.KebabTweaks
             string headerSuffix = null,
             string headerSuffixTooltip = null,
             string availabilityId = null,
-            string trailingSuffix = null)
+            string trailingSuffix = null,
+            string[] extraSearchKeys = null)
         {
+            if (!FeatureListSearchAllows(titleKey, headerTooltip, extraSearchKeys))
+            {
+                return;
+            }
+
+            featureSearchDrawn++;
             bool dependencyBlocked = FeatureAvailability.IsBlocked(availabilityId);
             if (dependencyBlocked)
             {
                 interactive = false;
             }
 
-            if (leadingSpacer)
+            bool listRow = selectedSettingsTab == SettingsTabKind.Fixes
+                || selectedSettingsTab == SettingsTabKind.Patches;
+            if (leadingSpacer && !listRow)
             {
                 Rect spacer = listing.GetRect(FeatureHeaderLeadingSpacerHeight);
                 spacer.x = 0f;
@@ -3336,10 +3680,21 @@ namespace HSK.KebabTweaks
                 headerSuffix,
                 headerSuffixTooltip,
                 dependencyBlocked,
-                trailingSuffix);
+                trailingSuffix,
+                alignLeft: listRow);
             if (drawBody != null)
             {
-                DrawFeatureBodyPanel(listing, fullWidth, drawBody, interactive && enabled);
+                if (listRow)
+                {
+                    DrawSettingsRowSeparator(listing, fullWidth);
+                }
+
+                DrawFeatureBodyPanel(
+                    listing, fullWidth, drawBody, interactive && enabled, drawRainbowTop: !listRow);
+            }
+            else if (listRow)
+            {
+                DrawSettingsRowSeparator(listing, fullWidth);
             }
             else
             {
@@ -3527,11 +3882,15 @@ namespace HSK.KebabTweaks
             ref string buffer,
             int min,
             int max,
-            int defaultValue)
+            int defaultValue,
+            string tooltip = null,
+            bool dependencyAvailable = true,
+            bool forceVeil = false)
         {
+            bool interactive = bodyContentInteractive && dependencyAvailable && !forceVeil;
             Rect row = listing.GetRect(SettingsCheckboxRowHeight);
             ApplyBodyContentInset(ref row, fullWidth);
-            BlockDisabledSettingsRowInput(row, !bodyContentInteractive);
+            BlockDisabledSettingsRowInput(row, !interactive);
             Rect left = row.LeftHalf();
             Rect right = row.RightHalf();
             const float numericFieldHeight = 24f;
@@ -3539,8 +3898,20 @@ namespace HSK.KebabTweaks
             Text.Anchor = TextAnchor.MiddleLeft;
             DrawUnwrappedLabel(left, label);
             Text.Anchor = TextAnchor.UpperLeft;
+            string tip = tooltip ?? string.Empty;
+            if (!dependencyAvailable && bodyContentInteractive && !forceVeil)
+            {
+                string missingNote = "KebabTweaks.MissingDependenciesTooltip".Translate();
+                tip = tip.NullOrEmpty() ? missingNote : missingNote + "\n\n" + tip;
+            }
+
+            if (!tip.NullOrEmpty())
+            {
+                TooltipHandler.TipRegion(row, tip);
+            }
+
             bool previousGuiEnabled = GUI.enabled;
-            GUI.enabled = previousGuiEnabled && bodyContentInteractive;
+            GUI.enabled = previousGuiEnabled && interactive;
             Widgets.TextFieldNumeric(fieldRect, ref value, ref buffer, min, max);
             GUI.enabled = previousGuiEnabled;
             if (value < min)
@@ -3557,64 +3928,19 @@ namespace HSK.KebabTweaks
                 DrawNonDefaultTextUnderline(row.LeftHalf(), label, TextAnchor.MiddleLeft);
             }
 
-            DrawDisabledSettingsRowVeil(row, !bodyContentInteractive);
-        }
-
-        /// <summary>
-        /// Centered feature title + reset on the right (no enable checkbox) - kebab switches.
-        /// Red bold title while the superseded standalone package is still active.
-        ///
-        /// Центрированный заголовок + сброс справа (без enable) - kebab switches.
-        /// Красный жирный заголовок, пока активен устаревший отдельный package.
-        /// </summary>
-        private void DrawFeatureHeaderWithResetOnly(
-            Listing_Standard listing,
-            string label,
-            Action resetAction,
-            string supersededPackageId)
-        {
-            Rect row = listing.GetRect(SettingsCheckboxRowHeight);
-            DrawFeatureHeaderBackground(row);
-            float controlY = row.y + (row.height - CheckboxControlSize) / 2f;
-            Rect resetRect = new Rect(
-                row.xMax - HeaderControlsRightInset - FeatureResetButtonWidth,
-                controlY,
-                FeatureResetButtonWidth,
-                CheckboxControlSize);
-
-            bool dependencyBlocked = FeatureAvailability.IsBlocked(FeatureAvailability.KebabSwitches);
-            bool supersededActive = SupersededStandaloneMods.IsActive(supersededPackageId);
-            if (supersededActive)
-            {
-                if (!dependencyBlocked && Mouse.IsOver(row))
-                {
-                    Widgets.DrawHighlight(row);
-                }
-
-                TooltipHandler.TipRegion(row, "KebabTweaks.SupersededStandaloneTooltip".Translate());
-            }
-            else if (dependencyBlocked)
-            {
-                TooltipHandler.TipRegion(row, "KebabTweaks.MissingDependenciesTooltip".Translate());
-            }
-
-            BlockDisabledSettingsRowInput(row, dependencyBlocked);
-            DrawFeatureHeaderLabel(row, label, supersededActive, differsFromDefault: false);
-            DrawFeatureResetButton(resetRect, label, resetAction, interactive: !dependencyBlocked);
-            DrawDisabledSettingsRowVeil(row, dependencyBlocked);
-            listing.Gap(SettingsCheckboxRowGap);
+            DrawDisabledSettingsRowVeil(row, !interactive);
         }
 
         /// <summary>
         /// Centered patch title with reset, enable, optional magnifier, and optional copy.
-        /// Yellow outline when a restart-required toggle is pending. The row is veiled once
-        /// when it is not interactive.
+        /// A Fixes row aligns the title to the left. Yellow outline when a restart-required
+        /// toggle is pending. The row is veiled once when it is not interactive.
         ///
         /// Центрированный заголовок патча со сбросом, enable, необязательной лупой и копированием.
-        /// Жёлтая обводка, пока рестарт-переключатель не применён. Строка затемняется один раз,
-        /// когда она неинтерактивна.
+        /// Строка на вкладке Фиксы выравнивает название влево. Жёлтая обводка, пока
+        /// рестарт-переключатель не применён. Строка затемняется один раз, когда она неинтерактивна.
         /// </summary>
-        private void DrawPatchEnableHeaderRow(
+        private Rect DrawPatchEnableHeaderRow(
             Listing_Standard listing,
             string label,
             string tooltip,
@@ -3636,7 +3962,8 @@ namespace HSK.KebabTweaks
             string headerSuffixTooltip = null,
             bool dependencyVeil = false,
             string trailingSuffix = null,
-            Action confirmEnableAction = null)
+            Action confirmEnableAction = null,
+            bool alignLeft = false)
         {
             Rect row = listing.GetRect(SettingsCheckboxRowHeight);
             DrawFeatureHeaderBackground(row);
@@ -3741,7 +4068,7 @@ namespace HSK.KebabTweaks
             Rect labelRect;
             Rect suffixRect;
             DrawFeatureHeaderLabel(row, label, supersededActive, differsFromDefault: false,
-                relevancePercent, out labelRect, out suffixRect, headerSuffix, trailingSuffix);
+                relevancePercent, out labelRect, out suffixRect, headerSuffix, trailingSuffix, alignLeft);
             bool overSuffix = suffixRect.width > 0.5f && Mouse.IsOver(suffixRect);
 
             Rect headerTipRect = row;
@@ -3830,6 +4157,7 @@ namespace HSK.KebabTweaks
 
             DrawDisabledSettingsRowVeil(row, !interactive);
             listing.Gap(SettingsCheckboxRowGap);
+            return row;
         }
 
         private static void DrawFeatureHeaderLabel(
@@ -3845,11 +4173,13 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
-        /// Draws the centered patch title, then the relevance or package suffix, then an optional
-        /// trailing suffix such as the 1.5-only mark. The trailing piece has no suffix tooltip.
+        /// Draws the patch title, then the relevance or package suffix, then an optional
+        /// trailing suffix such as the 1.5-only mark. The title is centered unless alignLeft.
+        /// The trailing piece has no suffix tooltip.
         ///
-        /// Рисует центрированный заголовок, затем суффикс актуальности или package id, затем
-        /// необязательный хвостовой суффикс, например метку «только 1.5». У хвоста нет своего тултипа.
+        /// Рисует заголовок, затем суффикс актуальности или package id, затем необязательный
+        /// хвостовой суффикс, например метку «только 1.5». Заголовок по центру, если не alignLeft.
+        /// У хвоста нет своего тултипа.
         /// </summary>
         private static void DrawFeatureHeaderLabel(
             Rect row,
@@ -3860,7 +4190,8 @@ namespace HSK.KebabTweaks
             out Rect labelRect,
             out Rect suffixRect,
             string headerSuffix = null,
-            string trailingSuffix = null)
+            string trailingSuffix = null,
+            bool alignLeft = false)
         {
             string suffix = !headerSuffix.NullOrEmpty()
                 ? headerSuffix
@@ -3885,7 +4216,10 @@ namespace HSK.KebabTweaks
             Vector2 labelSize = CalcUnwrappedLabelSize(label);
             Vector2 suffixSize = suffix.NullOrEmpty() ? Vector2.zero : CalcUnwrappedLabelSize(suffix);
             Vector2 trailingSize = trailing.NullOrEmpty() ? Vector2.zero : CalcUnwrappedLabelSize(trailing);
-            float startX = row.x + (row.width - labelSize.x - suffixSize.x - trailingSize.x) / 2f;
+            float cluster = labelSize.x + suffixSize.x + trailingSize.x;
+            float startX = alignLeft
+                ? row.x + 4f
+                : row.x + (row.width - cluster) / 2f;
             labelRect = new Rect(startX, row.y, labelSize.x, row.height);
             suffixRect = suffix.NullOrEmpty()
                 ? new Rect(startX + labelSize.x, row.y, 0f, row.height)
@@ -3982,43 +4316,92 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
-        /// Draws the Notifications search box. Enable logging and Ignore all stay above it and
-        /// are not search targets, so the box does not move while typing. Ignore rows match four
-        /// lists at once: the English checkbox, the Russian checkbox, the English game sentence,
-        /// and the Russian game sentence. The three feed headers use ForKeyed.
+        /// Draws the shared search box under the three tabs. The rainbow line above is its top
+        /// edge. It filters whichever tab is open.
         ///
-        /// Рисует поле поиска на вкладке Уведомления. Включить логирование и Игнорировать все
-        /// остаются над ним и не участвуют в поиске, поэтому поле не сдвигается при наборе.
-        /// Строки игнора сверяются сразу по четырём спискам: английский чекбокс, русский чекбокс,
-        /// английская фраза игры и русская фраза игры. Три заголовка лент ищутся через ForKeyed.
+        /// Рисует общее поле поиска под тремя вкладками. Радужная линия над ним - его верхний
+        /// край. Оно фильтрует ту вкладку, которая открыта.
         /// </summary>
-        private void DrawNotificationsSearchRow(Listing_Standard listing)
+        private void DrawSettingsSearchRow(Rect row)
         {
-            Rect row = listing.GetRect(SettingsCheckboxRowHeight);
-            ApplyBodyContentInset(ref row, listing.ColumnWidth);
-            BlockDisabledSettingsRowInput(row, !bodyContentInteractive);
-
             const float widgetHeight = 24f;
-            float widgetWidth = Mathf.Max(widgetHeight, row.width / 3f);
+            const float pad = 4f;
             Rect widgetRect = new Rect(
-                row.x,
+                row.x + pad,
                 row.y + (row.height - widgetHeight) / 2f,
-                widgetWidth,
+                Mathf.Max(widgetHeight, row.width - pad * 2f),
                 widgetHeight);
-
             string previous = NotificationsSearchWidget.filter.Text ?? string.Empty;
-            bool previousGuiEnabled = GUI.enabled;
-            GUI.enabled = previousGuiEnabled && bodyContentInteractive;
             NotificationsSearchWidget.OnGUI(widgetRect);
-            GUI.enabled = previousGuiEnabled;
             string current = NotificationsSearchWidget.filter.Text ?? string.Empty;
-            if (!string.Equals(previous, current, StringComparison.Ordinal))
+            if (string.Equals(previous, current, StringComparison.Ordinal))
             {
-                settingsScrollPositionNotifications = Vector2.zero;
+                return;
             }
 
-            DrawDisabledSettingsRowVeil(row, !bodyContentInteractive);
-            listing.Gap(SettingsCheckboxRowGap);
+            settingsScrollPositionNotifications = Vector2.zero;
+            settingsScrollPositionPatches = Vector2.zero;
+            settingsScrollPositionFixes = Vector2.zero;
+        }
+
+        /// <summary>
+        /// Gray left, right, and bottom edges of the search row. The rainbow line under the
+        /// tabs is the top edge.
+        ///
+        /// Серые левый, правый и нижний края строки поиска. Радужная линия под вкладками -
+        /// верхний край.
+        /// </summary>
+        static void DrawSearchRowFrame(Rect row)
+        {
+            if (Event.current.type != EventType.Repaint || row.width <= 1f || row.height <= 1f)
+            {
+                return;
+            }
+
+            const float thickness = 1f;
+            Color previous = GUI.color;
+            GUI.color = SettingsRowSeparatorColor;
+            Texture2D tex = BaseContent.WhiteTex;
+            GUI.DrawTexture(new Rect(row.x, row.y, thickness, row.height), tex);
+            GUI.DrawTexture(new Rect(row.xMax - thickness, row.y, thickness, row.height), tex);
+            GUI.DrawTexture(new Rect(row.x, row.yMax - thickness, row.width, thickness), tex);
+            GUI.color = previous;
+        }
+
+        /// <summary>
+        /// Resets every setting on the tab that is open.
+        ///
+        /// Сбрасывает все настройки вкладки, которая сейчас открыта.
+        /// </summary>
+        void ResetSelectedTab()
+        {
+            switch (selectedSettingsTab)
+            {
+                case SettingsTabKind.Patches:
+                    ResetPatchesTab();
+                    break;
+                case SettingsTabKind.Fixes:
+                    ResetFixesTab();
+                    break;
+                default:
+                    ResetKebabSwitches();
+                    break;
+            }
+        }
+
+        void DrawTabResetButton(Rect row)
+        {
+            string label = selectedSettingsTab == SettingsTabKind.Patches
+                ? "KebabTweaks.Tab.Patches".Translate()
+                : selectedSettingsTab == SettingsTabKind.Fixes
+                    ? "KebabTweaks.Tab.Fixes".Translate()
+                    : "KebabTweaks.Tab.Notifications".Translate();
+            Rect button = new Rect(
+                row.xMax - HeaderControlsRightInset - FeatureResetButtonWidth + 6f,
+                row.y + (row.height - CheckboxControlSize) / 2f,
+                FeatureResetButtonWidth,
+                CheckboxControlSize);
+            DrawFeatureResetButton(button, label, ResetSelectedTab, true);
         }
 
         private static void DrawNotificationsSearchNoMatchesRow(Listing_Standard listing)
@@ -4104,6 +4487,116 @@ namespace HSK.KebabTweaks
         {
             QuickSearchFilter filter = NotificationsSearchWidget.filter;
             return filter != null && filter.Active;
+        }
+
+        /// <summary>
+        /// True while Patches or Fixes is open and the shared search box has text.
+        ///
+        /// Истина, пока открыты Патчи или Фиксы и в общем поле поиска есть текст.
+        /// </summary>
+        bool FeatureListSearchActive()
+        {
+            return NotificationsSearchQueryActive()
+                && (selectedSettingsTab == SettingsTabKind.Patches
+                    || selectedSettingsTab == SettingsTabKind.Fixes);
+        }
+
+        /// <summary>
+        /// A patch or fix row stays when the query is empty, or when the query is inside its
+        /// title, tooltip, or any of its setting labels, in English or Russian. One hit shows
+        /// the whole row. While measuring the Obsolete section, a hit is counted and nothing is drawn.
+        ///
+        /// Строка патча или фикса остаётся, если запрос пуст, или если он входит в название,
+        /// тултип или подпись любой его настройки, по-английски или по-русски. Одно попадание
+        /// показывает всю строку. При замере раздела Устаревшие попадание считается, ничего не рисуется.
+        /// </summary>
+        bool FeatureListSearchAllows(string titleKey, string liveTooltip, string[] extraSearchKeys)
+        {
+            if (!FeatureListSearchActive())
+            {
+                return true;
+            }
+
+            bool allow = drawingObsoleteSection && ObsoleteSectionWordMatch();
+            if (!allow)
+            {
+                allow = FeatureSearchHits(titleKey, liveTooltip, extraSearchKeys);
+            }
+
+            if (featureSearchCollecting)
+            {
+                if (allow)
+                {
+                    featureSearchHitsWhileCollecting++;
+                }
+
+                return false;
+            }
+
+            return allow;
+        }
+
+        static bool ObsoleteSectionWordMatch()
+        {
+            return NotificationsSearchHaystackMatches(
+                NotificationSearchTexts.ForKeyed("KebabTweaks.ObsoleteFixes"));
+        }
+
+        static bool FeatureSearchHits(string titleKey, string liveTooltip, string[] extraSearchKeys)
+        {
+            if (!titleKey.NullOrEmpty()
+                && NotificationsSearchHaystackMatches(NotificationSearchTexts.ForKeyed(titleKey)))
+            {
+                return true;
+            }
+
+            if (!liveTooltip.NullOrEmpty()
+                && (NotificationsSearchHaystackMatches(liveTooltip)
+                    || NotificationsSearchHaystackMatches(
+                        NotificationSearchTexts.ForKeyed(titleKey + ".Tooltip"))))
+            {
+                return true;
+            }
+
+            if (extraSearchKeys == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < extraSearchKeys.Length; i++)
+            {
+                if (NotificationsSearchHaystackMatches(NotificationSearchTexts.ForKeyed(extraSearchKeys[i])))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Draws the Obsolete header only when the section word matches or some leftover row matches.
+        ///
+        /// Рисует заголовок Устаревшие, только если совпало слово раздела или какая-то строка под ним.
+        /// </summary>
+        bool DrawObsoleteSectionIfSearched(Action drawChildren)
+        {
+            bool search = FeatureListSearchActive();
+            if (search && !ObsoleteSectionWordMatch())
+            {
+                featureSearchCollecting = true;
+                featureSearchHitsWhileCollecting = 0;
+                drawingObsoleteSection = true;
+                drawChildren();
+                drawingObsoleteSection = false;
+                featureSearchCollecting = false;
+                if (featureSearchHitsWhileCollecting == 0)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static bool NotificationsSearchHaystackMatches(string haystack)
@@ -4674,6 +5167,45 @@ namespace HSK.KebabTweaks
         public void ResetAllToDefaults()
         {
             ResetKebabSwitches();
+            ResetPatchesTab();
+            ResetFixesTab();
+            WorkTabSearchFeatures.ResetExtraPagesForEverySave();
+            Write();
+        }
+
+        /// <summary>
+        /// Restores every Patches-tab setting to its default.
+        ///
+        /// Возвращает все настройки вкладки Патчи к значениям по умолчанию.
+        /// </summary>
+        static void ResetPatchesTab()
+        {
+            ResetGrowerCutTrees();
+            ResetLowTpsPawnDump();
+            ResetIdleWorkSearchCooldown();
+            ResetAllowedAreaLock();
+            ResetParanoidPerfectionist();
+            ResetDrillLimitPatch();
+            ResetStartingCorpsesNoHaul();
+            ResetApparelPolicyLoadFix();
+            ResetBillRenamePrefill();
+            ResetNumbersLoadDefaultFallback();
+            ResetAndroidEnlightenFix();
+            ResetArchitectSearchResearchPatch();
+            ResetMonumentMaterialOnMapPatch();
+            ResetWorkTabSearch();
+            ResetObsoletePatches();
+            ResetWikiRimCompat();
+            ResetCombatExtendedCompat();
+        }
+
+        /// <summary>
+        /// Restores every Fixes-tab setting to its default.
+        ///
+        /// Возвращает все настройки вкладки Фиксы к значениям по умолчанию.
+        /// </summary>
+        static void ResetFixesTab()
+        {
             ResetCatCrazyTime();
             ResetCatFloorSleep();
             ResetCeRunForCoverDestFix();
@@ -4684,15 +5216,8 @@ namespace HSK.KebabTweaks
             ResetSaveSettingsLoadFix();
             ResetFishTableTypeListFix();
             ResetGetActiveRitualsFix();
-            ResetGrowerCutTrees();
             ResetIdleErrorWanderFix();
             ResetHospitalityGuestApparelOptimizeFix();
-            ResetLowTpsPawnDump();
-            ResetIdleWorkSearchCooldown();
-            ResetAllowedAreaLock();
-            ResetParanoidPerfectionist();
-            ResetDrillLimitPatch();
-            ResetStartingCorpsesNoHaul();
             ResetPtgMedicalCare();
             ResetSeedsPleaseSowFix();
             ResetTakeFromMending();
@@ -4700,9 +5225,6 @@ namespace HSK.KebabTweaks
             ResetTraderCaravanStayFix();
             ResetRatkinMercenaryAgeFix();
             ResetCompressibleOverlapFix();
-            ResetApparelPolicyLoadFix();
-            ResetBillRenamePrefill();
-            ResetNumbersLoadDefaultFallback();
             ResetAllowToolHaulUrgentlyNreFix();
             ResetDubsAnalyzerBeginUpdateFix();
             ResetDebugLogSplitterDragFix();
@@ -4710,12 +5232,6 @@ namespace HSK.KebabTweaks
             ResetDominantIngredientStuffFix();
             ResetStartingPawnChildAgeFix();
             ResetStartingPawnNameFix();
-            ResetAndroidEnlightenFix();
-            ResetArchitectSearchResearchPatch();
-            ResetMonumentMaterialOnMapPatch();
-            ResetObsoletePatches();
-            ResetWikiRimCompat();
-            ResetCombatExtendedCompat();
             ResetObsoleteFixes();
             ResetMapPreviewRngBaselineFix();
             ResetUnifiedXmlPathFix();
@@ -4750,12 +5266,12 @@ namespace HSK.KebabTweaks
             ResetFormingCaravanDoorFix();
             ResetCellDoorFix();
             ResetDevToolbarIconFix();
-            Write();
         }
 
         private static void ResetKebabSwitches()
         {
             KebabSwitchesEnableLogging = false;
+            AddWildPredatorsNearbyMessage = true;
             NotificationsSearchWidget.Reset();
             SuppressFilledMapMessage = false;
             SuppressGaveBirthMessage = false;
@@ -4873,7 +5389,6 @@ namespace HSK.KebabTweaks
         private static void ResetGrowerCutTrees()
         {
             EnableGrowerCutTrees = !FixSymptomProbe.IsGrowerCutTreesPatchLeftover();
-            GrowerCutTreesEnableLogging = false;
         }
 
         private static void ResetIdleErrorWanderFix()
@@ -5036,6 +5551,18 @@ namespace HSK.KebabTweaks
             EnableMonumentMaterialOnMapPatch = true;
         }
 
+        private static void ResetWorkTabSearch()
+        {
+            EnableWorkTabSearch = true;
+            EnableWorkTabSearchClearHotkey = true;
+            EnableWorkTabSearchScrollHotkey = true;
+            EnableWorkTabSearchHideColumn = true;
+            EnableWorkTabSearchAlignTop = true;
+            EnableWorkTabSearchTightColumns = true;
+            WorkTabSearchFeatures.MarkWorkTableDirty();
+            WorkTabSearchFeatures.ResetExtraPagesForCurrentSave();
+        }
+
         /// <summary>
         /// Restores the Patches obsolete section, its leftover children, and Do not reset on reload.
         ///
@@ -5053,7 +5580,6 @@ namespace HSK.KebabTweaks
             if (FixSymptomProbe.IsGrowerCutTreesPatchLeftover())
             {
                 EnableGrowerCutTrees = false;
-                GrowerCutTreesEnableLogging = false;
             }
         }
 
@@ -5081,7 +5607,6 @@ namespace HSK.KebabTweaks
             if (FixSymptomProbe.IsGrowerCutTreesPatchLeftover())
             {
                 EnableGrowerCutTrees = false;
-                GrowerCutTreesEnableLogging = false;
             }
         }
 
@@ -5585,7 +6110,6 @@ namespace HSK.KebabTweaks
         private static void ResetUfFillExtraIngredientsFix()
         {
             EnableUfFillExtraIngredientsFix = !FixSymptomProbe.IsUfFillFixLeftover();
-            EnableUfFillCapPickupToBillCount = true;
         }
 
         private static void ResetBurnWeaponBillFix()
@@ -5810,6 +6334,34 @@ namespace HSK.KebabTweaks
                 defaultValue: true);
             Scribe_Values.Look(ref EnableMonumentMaterialOnMapPatch, "EnableMonumentMaterialOnMapPatch",
                 defaultValue: true);
+            Scribe_Values.Look(ref EnableWorkTabSearch, "EnableWorkTabSearch",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableWorkTabSearchClearHotkey, "EnableWorkTabSearchClearHotkey",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableWorkTabSearchScrollHotkey, "EnableWorkTabSearchScrollHotkey",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableWorkTabSearchHideColumn, "EnableWorkTabSearchHideColumn",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableWorkTabSearchAlignTop, "EnableWorkTabSearchAlignTop",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableWorkTabSearchTightColumns, "EnableWorkTabSearchTightColumns",
+                defaultValue: true);
+            Scribe_Collections.Look(ref WorkTabSaves, "WorkTabSaves", LookMode.Deep);
+            if (WorkTabSaves == null)
+            {
+                WorkTabSaves = new List<WorkTabSaveRecord>();
+            }
+
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                for (int i = WorkTabSaves.Count - 1; i >= 0; i--)
+                {
+                    if (WorkTabSaves[i] == null || WorkTabSaves[i].saveName.NullOrEmpty())
+                    {
+                        WorkTabSaves.RemoveAt(i);
+                    }
+                }
+            }
             Scribe_Values.Look(ref EnableObsoletePatches, "EnableObsoletePatches", defaultValue: false);
             Scribe_Values.Look(ref DoNotResetObsoletePatchesOnReload, "DoNotResetObsoletePatchesOnReload",
                 defaultValue: false);
@@ -5843,8 +6395,6 @@ namespace HSK.KebabTweaks
             Scribe_Values.Look(ref EnableRimatomicsGuidancePanelFix, "EnableRimatomicsGuidancePanelFix",
                 defaultValue: true);
             Scribe_Values.Look(ref EnableUfFillExtraIngredientsFix, "EnableUfFillExtraIngredientsFix",
-                defaultValue: true);
-            Scribe_Values.Look(ref EnableUfFillCapPickupToBillCount, "EnableUfFillCapPickupToBillCount",
                 defaultValue: true);
             Scribe_Values.Look(ref EnableBurnWeaponBillFix, "EnableBurnWeaponBillFix",
                 defaultValue: false);
@@ -5901,7 +6451,6 @@ namespace HSK.KebabTweaks
             Scribe_Values.Look(ref EnableDevToolbarIconFix, "EnableDevToolbarIconFix",
                 defaultValue: true);
 
-            Scribe_Values.Look(ref GrowerCutTreesEnableLogging, "GrowerCutTreesEnableLogging", defaultValue: false);
 
             Scribe_Values.Look(ref LowTpsEnableLogging, "LowTpsEnableLogging", defaultValue: false);
             Scribe_Values.Look(ref LowTpsColonistsOnly, "LowTpsColonistsOnly", defaultValue: false);
@@ -5921,6 +6470,7 @@ namespace HSK.KebabTweaks
             }
 
             Scribe_Values.Look(ref KebabSwitchesEnableLogging, "KebabSwitchesEnableLogging", defaultValue: false);
+            Scribe_Values.Look(ref AddWildPredatorsNearbyMessage, "AddWildPredatorsNearbyMessage", defaultValue: true);
             Scribe_Values.Look(ref SuppressFilledMapMessage, "SuppressFilledMapMessage", defaultValue: false);
             Scribe_Values.Look(ref SuppressGaveBirthMessage, "SuppressGaveBirthMessage", defaultValue: false);
             Scribe_Values.Look(ref SuppressAnimalIsPregnantMessage, "SuppressAnimalIsPregnantMessage",

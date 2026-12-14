@@ -174,6 +174,12 @@ namespace HSK.KebabTweaks.KebabSwitches
                 return;
             }
 
+            // A removed description key must not log from Translate. The vanilla explanation stays.
+            if (!"ColonistNeedsSurvivalToolDesc".CanTranslate())
+            {
+                return;
+            }
+
             try
             {
                 __result = BuildExplanation(__instance);
