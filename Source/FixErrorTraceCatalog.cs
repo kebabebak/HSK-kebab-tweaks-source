@@ -37,6 +37,7 @@ namespace HSK.KebabTweaks
         public const int RatkinMercenaryAgeFixTipId = 27;
         public const int ToggleableReadoutsGuiFixTipId = 28;
         public const int HugsLibLogPathFixTipId = 29;
+        public const int RenameEverythingSettingsSaveFixTipId = 30;
 
         public const string TakeFromMending = @"Doio threw exception in WorkGiver DoBillsMakeWeapons: System.NullReferenceException: Object reference not set to an instance of an object
 [Ref 79A5B8F5]
@@ -495,6 +496,24 @@ Trying to read from an empty file";
 Should not generate pawns with context 'All'
 Tried 300 times to generate age for ratkin mercenary
 ExamplePawn tried to wear RK_WoolenHat but is not allowed to.";
+
+        public const string RenameEverythingSettingsSaveFix =
+@"Exception while init saving file: SaveData\Config\Mod_Rename Everything__RenameEverything.xml
+System.IO.IOException: The process cannot access the file 'SaveData\Config\Mod_Rename Everything__RenameEverything.xml' because it is being used by another process.
+[Ref BE171DA6]
+   at Verse.ScribeSaver.InitSaving(String filePath, String documentElementName)
+   at Verse.LoadedModManager.WriteModSettings(String modIdentifier, String modHandleName, ModSettings settings)
+   at RenameEverything.RenameEverythingSettings.DoWindowContents(Rect wrect)
+   at RenameEverything.RenameEverything.DoSettingsWindowContents(Rect inRect)
+   at RimWorld.Dialog_ModSettings.DoWindowContents(Rect inRect)
+   at Verse.Window.InnerWindowOnGUI(Int32 x)
+Exception filling window for RimWorld.Dialog_ModSettings: System.IO.IOException: The process cannot access the file 'SaveData\Config\Mod_Rename Everything__RenameEverything.xml' because it is being used by another process.
+[Ref 8B9703C6]
+   at Verse.ScribeSaver.InitSaving(String filePath, String documentElementName)
+   at Verse.LoadedModManager.WriteModSettings(String modIdentifier, String modHandleName, ModSettings settings)
+   at RenameEverything.RenameEverythingSettings.DoWindowContents(Rect wrect)
+   at RenameEverything.RenameEverything.DoSettingsWindowContents(Rect inRect)
+   at RimWorld.Dialog_ModSettings.DoWindowContents(Rect inRect)";
 
     }
 }

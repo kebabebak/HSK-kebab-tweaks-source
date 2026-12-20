@@ -46,6 +46,9 @@ namespace HSK.KebabTweaks
         const string GrowerClearZoneDefName = "GrowerClearZone";
         const string GrowerClearZoneTypeName = "SeedsPlease.WorkGiver_GrowerClearZone";
         const string GrowerSowWithSeedsTypeName = "SeedsPlease.WorkGiver_GrowerSowWithSeeds";
+        const string SkFlammabilityOverlayTypeName = "SK.FlammabilityOverlay";
+        const string SkFlammabilityOverlayComponentTypeName = "SK.FlammabilityOverlayComponent";
+        const string SkFlammabilityOverlayMapComponentTypeName = "SK.FlammabilityOverlayMapComponent";
         const int GrowerClearZoneMinPriority = 110;
         const string LoggingWoodSkTypeName = "SK.RaidExtensionLoggingWoodPatches";
         const string LoggingWoodGiverTypeName = "SR.ModRimWorld.RaidExtension.JobGiverTakeWoodExit";
@@ -116,6 +119,8 @@ namespace HSK.KebabTweaks
         static bool architectSearchResearchLeftover;
         static bool growerCutTreesProbed;
         static bool growerCutTreesLeftover;
+        static bool overlayMaskFlammabilityProbed;
+        static bool overlayMaskFlammabilityLeftover;
         static bool turretUndraftProbed;
         static bool turretUndraftLeftover;
         static bool hugsLibLogPathProbed;
@@ -134,6 +139,7 @@ namespace HSK.KebabTweaks
         static bool loggingWoodLeaveLeftover;
         static bool thickRoofRepairProbed;
         static bool thickRoofRepairLeftover;
+        static bool craftableArmorsLeftover;
         static bool logged;
 
         /// <summary>
@@ -158,6 +164,7 @@ namespace HSK.KebabTweaks
             ProbeTurretUndraftLastShotIfNeeded();
             ProbeArchitectSearchResearchIfNeeded();
             ProbeGrowerCutTreesIfNeeded();
+            ProbeOverlayMaskFlammabilityIfNeeded();
             ProbeUfFillIfNeeded();
             ProbeAnomalyEspFleeIfNeeded();
             ProbeMainMenuBgFitIfNeeded();
@@ -251,6 +258,12 @@ namespace HSK.KebabTweaks
         {
             Ensure();
             return growerCutTreesLeftover;
+        }
+
+        public static bool IsOverlayMaskFlammabilityPatchLeftover()
+        {
+            Ensure();
+            return overlayMaskFlammabilityLeftover;
         }
 
         public static bool IsRimatomicsHelFpsFixLeftover()
@@ -443,6 +456,12 @@ namespace HSK.KebabTweaks
             return thickRoofRepairLeftover;
         }
 
+        public static bool IsCraftableArmorsResearchFixLeftover()
+        {
+            Ensure();
+            return craftableArmorsLeftover;
+        }
+
         /// <summary>
         /// Header suffix for Fermenter Fill: 0 leftover, 65 when CommitIngredients still aborts
         /// extra stacks after IngredientPortion RemainingCount or get_RemainingCount, null when
@@ -501,7 +520,8 @@ namespace HSK.KebabTweaks
                 IsRoofDamageAndFireFixLeftover() ||
                 IsSkyfallerOpenLandingRoofFixLeftover() ||
                 IsLoggingWoodLeaveFixLeftover() ||
-                IsThickRoofRepairFixLeftover())
+                IsThickRoofRepairFixLeftover() ||
+                IsCraftableArmorsResearchFixLeftover())
             {
                 return true;
             }
@@ -662,6 +682,42 @@ namespace HSK.KebabTweaks
 
             growerCutTreesProbed = true;
             growerCutTreesLeftover = ProbeGrowerCutTreesClosed();
+        }
+
+        /// <summary>
+        /// Closed when loaded Core SK already has any one of SK.FlammabilityOverlay,
+        /// SK.FlammabilityOverlayComponent, or SK.FlammabilityOverlayMapComponent.
+        /// Those types are the overlay from the Hardcore SK flammability mask. Core SK
+        /// absent, or none of the types present, stays current.
+        ///
+        /// Closed, когда в загруженном Core SK уже есть любой из SK.FlammabilityOverlay,
+        /// SK.FlammabilityOverlayComponent или SK.FlammabilityOverlayMapComponent.
+        /// Эти типы - оверлей маски воспламеняемости Hardcore SK. Без Core SK или без
+        /// этих типов строка остаётся актуальной.
+        /// </summary>
+        static void ProbeOverlayMaskFlammabilityIfNeeded()
+        {
+            if (overlayMaskFlammabilityProbed)
+            {
+                return;
+            }
+
+            overlayMaskFlammabilityProbed = true;
+            overlayMaskFlammabilityLeftover = ProbeOverlayMaskFlammabilityClosed();
+        }
+
+        static bool ProbeOverlayMaskFlammabilityClosed()
+        {
+            try
+            {
+                return AccessTools.TypeByName(SkFlammabilityOverlayTypeName) != null
+                    || AccessTools.TypeByName(SkFlammabilityOverlayComponentTypeName) != null
+                    || AccessTools.TypeByName(SkFlammabilityOverlayMapComponentTypeName) != null;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         static bool ProbeGrowerCutTreesClosed()
@@ -1595,6 +1651,35 @@ namespace HSK.KebabTweaks
             breachAxeLeftover = ProbeBreachAxeClosed();
             RawFungusBillFixFeatures.EnsureOriginalsCaptured();
             rawFungusLeftover = ProbeRawFungusClosed();
+            craftableArmorsLeftover = ProbeCraftableArmorsClosed();
+        }
+
+        /// <summary>
+        /// Closed when Research Tree SK is loaded, apparel defs were read, and none of them
+        /// still has research without a bench. One remaining orphan keeps the fix current.
+        /// Research Tree SK absent, a missing recipe field, a value that is not a list, or no
+        /// apparel def stays current. A missing cache method is not this signal.
+        ///
+        /// Closed, если Research Tree SK загружен, одежда прочитана и ни у одной нет
+        /// исследования без станка. Один оставшийся сирота оставляет фикс актуальным.
+        /// Без Research Tree SK, без поля рецепта, если значение не список, или без дефа одежды
+        /// фикс остаётся актуальным. Пропавший метод кэша этим сигналом не является.
+        /// </summary>
+        static bool ProbeCraftableArmorsClosed()
+        {
+            if (!ModsConfig.IsActive("qwerty19106.researchtreesk"))
+            {
+                return false;
+            }
+
+            try
+            {
+                return CraftableArmorsResearchFixFeatures.DefOrphansClosed();
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         /// <summary>
@@ -2405,7 +2490,8 @@ namespace HSK.KebabTweaks
                 !ufFillProbed || !defsProbed || !anomalyEspProbed || !mainMenuBgFitProbed ||
                 !readoutGuiProbed || !hugsLibLogPathProbed || !architectInfoBoxProbed || !rimatomicsHelProbed ||
                 !diseaseComplicationProbed || !traitGainProbed ||
-                !soldPawnExitProbed || !growerCutTreesProbed || !turretUndraftProbed ||
+                !soldPawnExitProbed || !growerCutTreesProbed || !overlayMaskFlammabilityProbed ||
+                !turretUndraftProbed ||
                 !wikiRimRecipeCountProbed || !terrainUnderBuildingsProbed || !handlerFoodDropProbed ||
                 !roofDamageProbed || !skyfallerOpenLandingProbed || !loggingWoodLeaveProbed ||
                 !thickRoofRepairProbed)
@@ -2441,6 +2527,7 @@ namespace HSK.KebabTweaks
                 " SoldPawnExit=" + soldPawnExitLeftover +
                 " ArchitectSearch=" + architectSearchResearchLeftover +
                 " GrowerCutTrees=" + growerCutTreesLeftover +
+                " OverlayMaskFlammability=" + overlayMaskFlammabilityLeftover +
                 " TurretUndraftLastShot=" + turretUndraftLeftover +
                 " WikiRimRecipe=" + wikiRimRecipeCountLeftover +
                 " TerrainUnderBuildings=" + terrainUnderBuildingsLeftover +
@@ -2448,7 +2535,8 @@ namespace HSK.KebabTweaks
                 " RoofDamage=" + roofDamageLeftover +
                 " OpenLanding=" + skyfallerOpenLandingLeftover +
                 " LoggingWood=" + loggingWoodLeaveLeftover +
-                " ThickRoof=" + thickRoofRepairLeftover + ".");
+                " ThickRoof=" + thickRoofRepairLeftover +
+                " CraftableArmors=" + craftableArmorsLeftover + ".");
         }
 
         static bool MethodCallsName(MethodInfo method, string methodName)

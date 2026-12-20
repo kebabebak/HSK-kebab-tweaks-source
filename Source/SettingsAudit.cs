@@ -513,6 +513,9 @@ namespace HSK.KebabTweaks
             Bool(list, "arch-search", () => KebabTweaksSettings.EnableArchitectSearchResearchPatch,
                 () => !FixSymptomProbe.IsArchitectSearchResearchPatchLeftover());
             Bool(list, "monument-mat", () => KebabTweaksSettings.EnableMonumentMaterialOnMapPatch, true);
+            Bool(list, "overlay-mask", () => KebabTweaksSettings.EnableOverlayMaskFlammability,
+                () => !FixSymptomProbe.IsOverlayMaskFlammabilityPatchLeftover());
+            Bool(list, "dev-complete-bill", () => KebabTweaksSettings.EnableDevCompleteBill, true);
             Bool(list, "work-search", () => KebabTweaksSettings.EnableWorkTabSearch, true);
             Bool(list, "work-search:clear", () => KebabTweaksSettings.EnableWorkTabSearchClearHotkey, true);
             Bool(list, "work-search:scroll", () => KebabTweaksSettings.EnableWorkTabSearchScrollHotkey, true);
@@ -523,6 +526,24 @@ namespace HSK.KebabTweaks
                 KebabTweaksSettings.DefaultWorkTabExtraPages);
             Int(list, "work-search:start-pages", () => KebabTweaksSettings.WorkTabExtraPagesAtStart,
                 KebabTweaksSettings.DefaultWorkTabExtraPagesAtStart);
+            Bool(list, "kebab-style", () => KebabTweaksSettings.EnableKebabStyleModSettings, true);
+            Bool(list, "kebab-style:work-tab", () => KebabTweaksSettings.EnableKebabStyleWorkTab, true);
+            Bool(list, "kebab-style:locks", () => KebabTweaksSettings.EnableKebabStyleLocks, true);
+            Bool(list, "kebab-style:numbers", () => KebabTweaksSettings.EnableKebabStyleNumbers, true);
+            Bool(list, "kebab-style:whats-missing", () => KebabTweaksSettings.EnableKebabStyleWhatsMissing, true);
+            Bool(list, "kebab-style:useful-marks", () => KebabTweaksSettings.EnableKebabStyleUsefulMarks, true);
+            Bool(list, "kebab-style:adaptive-storage", () => KebabTweaksSettings.EnableKebabStyleAdaptiveStorage, true);
+            Bool(list, "kebab-style:alien-race", () => KebabTweaksSettings.EnableKebabStyleAlienRace, true);
+            Bool(list, "kebab-style:allow-tool", () => KebabTweaksSettings.EnableKebabStyleAllowTool, true);
+            Bool(list, "kebab-style:androids", () => KebabTweaksSettings.EnableKebabStyleAndroids, true);
+            Bool(list, "kebab-style:animal-tab", () => KebabTweaksSettings.EnableKebabStyleAnimalTab, true);
+            Bool(list, "kebab-style:animal-controls", () => KebabTweaksSettings.EnableKebabStyleAnimalControls, true);
+            Bool(list, "kebab-style:animals-are-fun", () => KebabTweaksSettings.EnableKebabStyleAnimalsAreFun, true);
+            Bool(list, "kebab-style:animals-logic", () => KebabTweaksSettings.EnableKebabStyleAnimalsLogic, true);
+            Bool(list, "kebab-style:energy-tab", () => KebabTweaksSettings.EnableKebabStyleEnergyTab, true);
+            Bool(list, "kebab-style:mod-diff", () => KebabTweaksSettings.EnableKebabStyleModDiff, true);
+            Bool(list, "kebab-style:mending", () => KebabTweaksSettings.EnableKebabStyleMending, true);
+            Bool(list, "kebab-style:prepare-landing", () => KebabTweaksSettings.EnableKebabStylePrepareLanding, true);
             Bool(list, "patch-obsolete", () => KebabTweaksSettings.EnableObsoletePatches, false);
             Bool(list, "patch-obsolete:keep", () => KebabTweaksSettings.DoNotResetObsoletePatchesOnReload, false);
 
@@ -602,7 +623,8 @@ namespace HSK.KebabTweaks
                 () => !FixSymptomProbe.IsHandlerFoodDropFixLeftover());
             Bool(list, "roof-damage", () => KebabTweaksSettings.EnableRoofDamageAndFireFix,
                 () => !FixSymptomProbe.IsRoofDamageAndFireFixLeftover());
-            Bool(list, "caa-research", () => KebabTweaksSettings.EnableCraftableArmorsResearchFix, true);
+            Bool(list, "caa-research", () => KebabTweaksSettings.EnableCraftableArmorsResearchFix,
+                () => !FixSymptomProbe.IsCraftableArmorsResearchFixLeftover());
             Bool(list, "open-landing", () => KebabTweaksSettings.EnableSkyfallerOpenLandingRoofFix,
                 () => !FixSymptomProbe.IsSkyfallerOpenLandingRoofFixLeftover());
             Bool(list, "logging-wood", () => KebabTweaksSettings.EnableLoggingWoodLeaveFix,
@@ -615,6 +637,7 @@ namespace HSK.KebabTweaks
             Bool(list, "caravan-door", () => KebabTweaksSettings.EnableFormingCaravanDoorFix, true);
             Bool(list, "cell-door", () => KebabTweaksSettings.EnableCellDoorFix, true);
             Bool(list, "dev-toolbar", () => KebabTweaksSettings.EnableDevToolbarIconFix, true);
+            Bool(list, "rename-save", () => KebabTweaksSettings.EnableRenameEverythingSettingsSaveFix, true);
             Bool(list, "map-preview", () => KebabTweaksSettings.EnableMapPreviewRngBaselineFix, true);
             Bool(list, "unified-xml", () => KebabTweaksSettings.EnableUnifiedXmlPathFix, true);
             Bool(list, "menu-bg", () => KebabTweaksSettings.EnableMainMenuBgFitFix,

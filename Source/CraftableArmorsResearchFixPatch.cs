@@ -29,7 +29,10 @@ namespace HSK.KebabTweaks
     /// or cannot be read, or the cache method is missing, not static, or takes parameters, or the
     /// recipe fields are absent, nothing is patched and the cache method is not called. When the
     /// cache still has a one-argument static lookup, one project must be accepted after the rebuild.
-    /// A missing lookup is left unchecked. A failed rebuild removes the hook.
+    /// A missing lookup is left unchecked. A failed rebuild removes the hook. The row is leftover
+    /// when loaded apparel was read and none of it still has research without a bench. One such
+    /// item keeps the fix current. A missing recipe field, a value that is not a list, no apparel
+    /// def, or a missing cache method is not that signal.
     ///
     /// Проблема: HMC craftable all armors добавляет рецепт со станком на восемь абстрактов одежды
     /// (неолит, средневековье, индустрия и спейсер, одежда и броня). Пока этот мод выключен,
@@ -51,7 +54,10 @@ namespace HSK.KebabTweaks
     /// его не прочитать, либо метода нет, он не статический или у него есть параметры, либо нет
     /// полей рецепта, патч не ставится и метод кэша не вызывается. Если у кэша ещё есть статический
     /// поиск с одним аргументом, после пересборки он должен принять один проект. Пропавшего поиска
-    /// проверка не требует. Неудачная пересборка снимает хук.
+    /// проверка не требует. Неудачная пересборка снимает хук. Строка устаревшая, когда одежда
+    /// прочитана и ни у одной нет исследования без станка. Одна такая вещь оставляет фикс актуальным.
+    /// Пропавшее поле рецепта, значение не-список, отсутствие дефа одежды или пропавший метод кэша
+    /// этим сигналом не являются.
     /// </summary>
     public static class CraftableArmorsResearchFixFeatures
     {
@@ -365,6 +371,56 @@ namespace HSK.KebabTweaks
                 return false;
             }
 
+            if (!BindRecipeFields())
+            {
+                return false;
+            }
+
+            method = found;
+            ready = true;
+            return true;
+        }
+
+        /// <summary>
+        /// True when loaded apparel was read and none of it still has research without a bench.
+        /// False when an orphan remains, or when a recipe field is missing, a value is not a list,
+        /// or no apparel def was seen. Does not clear research and does not call the cache method.
+        ///
+        /// Истина, когда одежда прочитана и ни у одной нет исследования без станка.
+        /// Ложь, если сирота остался, либо нет поля рецепта, значение не список, или дефа одежды
+        /// не было. Исследование не снимает и метод кэша не вызывает.
+        /// </summary>
+        public static bool DefOrphansClosed()
+        {
+            try
+            {
+                if (!BindRecipeFields())
+                {
+                    return false;
+                }
+
+                bool sawApparel;
+                bool foundOrphan;
+                if (!ScanOrphans(null, null, out sawApparel, out foundOrphan))
+                {
+                    return false;
+                }
+
+                return sawApparel && !foundOrphan;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Binds the vanilla recipe fields this fix reads. False when any of them is absent, so the caller does not patch and does not treat the bug as gone.
+        ///
+        /// Привязывает ванильные поля рецепта, которые читает этот фикс. Ложь, если любого нет: вызывающий не ставит патч и не считает баг закрытым.
+        /// </summary>
+        static bool BindRecipeFields()
+        {
             thingApparelField = AccessTools.Field(typeof(ThingDef), "apparel");
             thingMakerField = AccessTools.Field(typeof(ThingDef), "recipeMaker");
             thingRecipesField = AccessTools.Field(typeof(ThingDef), "recipes");
@@ -384,18 +440,11 @@ namespace HSK.KebabTweaks
             recipeResearchListField = AccessTools.Field(typeof(RecipeDef), "researchPrerequisites");
             recipeUsersField = AccessTools.Field(typeof(RecipeDef), "recipeUsers");
             producedThingProperty = AccessTools.Property(typeof(RecipeDef), "ProducedThingDef");
-            if (thingApparelField == null || thingMakerField == null || thingRecipesField == null
-                || makerResearchField == null || makerResearchListField == null || makerUsersField == null
-                || makerWorkSpeedField == null || makerWorkSkillField == null || makerUnfinishedField == null
-                || recipeResearchField == null || recipeResearchListField == null || recipeUsersField == null
-                || producedThingProperty == null)
-            {
-                return false;
-            }
-
-            method = found;
-            ready = true;
-            return true;
+            return thingApparelField != null && thingMakerField != null && thingRecipesField != null
+                && makerResearchField != null && makerResearchListField != null && makerUsersField != null
+                && makerWorkSpeedField != null && makerWorkSkillField != null && makerUnfinishedField != null
+                && recipeResearchField != null && recipeResearchListField != null && recipeUsersField != null
+                && producedThingProperty != null;
         }
 
         /// <summary>
@@ -405,6 +454,24 @@ namespace HSK.KebabTweaks
         /// </summary>
         static bool CollectOrphans(List<RecipeDef> recipes, List<object> makers)
         {
+            return ScanOrphans(recipes, makers, out _, out _);
+        }
+
+        /// <summary>
+        /// Walks loaded apparel once. Returns false when a field value is not a list.
+        /// A null recipe list only reports whether an orphan remains.
+        ///
+        /// Один проход по загруженной одежде. Возвращает false, если значение поля - не список.
+        /// Пустой список рецептов только сообщает, остался ли сирота.
+        /// </summary>
+        static bool ScanOrphans(
+            List<RecipeDef> recipes,
+            List<object> makers,
+            out bool sawApparel,
+            out bool foundOrphan)
+        {
+            sawApparel = false;
+            foundOrphan = false;
             HashSet<RecipeDef> onBuildings = new HashSet<RecipeDef>();
             foreach (ThingDef building in DefDatabase<ThingDef>.AllDefsListForReading)
             {
@@ -435,6 +502,7 @@ namespace HSK.KebabTweaks
                     continue;
                 }
 
+                sawApparel = true;
                 object maker = thingMakerField.GetValue(thing);
                 if (maker == null)
                 {
@@ -493,8 +561,12 @@ namespace HSK.KebabTweaks
                     continue;
                 }
 
-                recipes.Add(recipe);
-                makers.Add(maker);
+                foundOrphan = true;
+                if (recipes != null && makers != null)
+                {
+                    recipes.Add(recipe);
+                    makers.Add(maker);
+                }
             }
 
             return true;

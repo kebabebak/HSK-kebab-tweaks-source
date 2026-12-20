@@ -402,7 +402,7 @@ namespace HSK.KebabTweaks
                     () => RoofDamageAndFireFixFeatures.Apply(harmony));
                 CraftableArmorsResearchFixFeatures.NoteIfMissing();
                 ApplyRestartUnlessSuperseded(ref KebabTweaksSettings.AppliedCraftableArmorsResearchFix,
-                    KebabTweaksSettings.EnableCraftableArmorsResearchFix, null,
+                    KebabTweaksSettings.IsCraftableArmorsResearchFixEnabled(), null,
                     FeatureAvailability.CraftableArmorsResearch,
                     () => CraftableArmorsResearchFixFeatures.Apply(harmony));
                 SkyfallerOpenLandingRoofFixFeatures.NoteIfMissing();
@@ -450,6 +450,11 @@ namespace HSK.KebabTweaks
                     KebabTweaksSettings.IsDevToolbarIconFixEnabled(), null,
                     FeatureAvailability.DevToolbar,
                     () => DevToolbarIconFixFeatures.Apply(harmony));
+                RenameEverythingSettingsSaveFixFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedRenameEverythingSettingsSaveFix,
+                    KebabTweaksSettings.IsRenameEverythingSettingsSaveFixEnabled(), null,
+                    FeatureAvailability.RenameEverythingSettingsSave,
+                    () => RenameEverythingSettingsSaveFixFeatures.Apply(harmony));
                 ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedArchitectSearchResearchPatch,
                     KebabTweaksSettings.IsArchitectSearchResearchPatchEnabled(), null,
                     "ArchitectSearchResearchPatchFeatures",
@@ -458,11 +463,25 @@ namespace HSK.KebabTweaks
                     KebabTweaksSettings.IsMonumentMaterialOnMapPatchEnabled(), null,
                     FeatureAvailability.MonumentMaterials,
                     () => MonumentMaterialOnMapPatchFeatures.Apply(harmony));
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedOverlayMaskFlammability,
+                    KebabTweaksSettings.IsOverlayMaskFlammabilityEnabled(), null,
+                    FeatureAvailability.OverlayMaskFlammability,
+                    () => OverlayMaskFlammabilityPatchFeatures.Apply(harmony));
+                DevCompleteBillFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedDevCompleteBill,
+                    KebabTweaksSettings.IsDevCompleteBillEnabled(), null,
+                    FeatureAvailability.DevCompleteBill,
+                    () => DevCompleteBillFeatures.Apply(harmony));
                 WorkTabSearchFeatures.NoteIfMissing();
                 ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedWorkTabSearch,
                     KebabTweaksSettings.IsWorkTabSearchEnabled(), null,
                     FeatureAvailability.WorkTabSearch,
                     () => WorkTabSearchFeatures.Apply(harmony));
+                KebabStyleModSettingsFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedKebabStyleModSettings,
+                    KebabTweaksSettings.IsKebabStyleModSettingsEnabled(), null,
+                    "KebabStyleModSettingsFeatures",
+                    () => KebabStyleModSettingsFeatures.Apply(harmony));
 
                 Log.Message("[HSK kebab tweaks] Feature apply pass finished.");
             }

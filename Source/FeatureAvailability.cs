@@ -86,10 +86,30 @@ namespace HSK.KebabTweaks
         public const string CellDoor = "CellDoorFixFeatures";
         public const string DevToolbar = "DevToolbarIconFixFeatures";
         public const string ArchitectSearch = "ArchitectSearchResearchPatchFeatures";
+        public const string OverlayMaskFlammability = "OverlayMaskFlammabilityPatchFeatures";
+        public const string DevCompleteBill = "DevCompleteBillFeatures";
         public const string ArchitectInfoBox = "ArchitectInfoBoxFpsFixFeatures";
         public const string SoldPawn = "SoldPawnExitGoodwillFixFeatures";
         public const string Paranoid = "ParanoidPerfectionistFeatures";
         public const string UfFillCap = "UfFillCapPickup";
+        public const string KebabStyleWorkTab = "KebabStyleWorkTab";
+        public const string KebabStyleLocks = "KebabStyleLocks";
+        public const string KebabStyleNumbers = "KebabStyleNumbers";
+        public const string KebabStyleWhatsMissing = "KebabStyleWhatsMissing";
+        public const string KebabStyleUsefulMarks = "KebabStyleUsefulMarks";
+        public const string KebabStyleAdaptiveStorage = "KebabStyleAdaptiveStorage";
+        public const string KebabStyleAlienRace = "KebabStyleAlienRace";
+        public const string KebabStyleAllowTool = "KebabStyleAllowTool";
+        public const string KebabStyleAndroids = "KebabStyleAndroids";
+        public const string KebabStyleAnimalTab = "KebabStyleAnimalTab";
+        public const string KebabStyleAnimalControls = "KebabStyleAnimalControls";
+        public const string KebabStyleAnimalsAreFun = "KebabStyleAnimalsAreFun";
+        public const string KebabStyleAnimalsLogic = "KebabStyleAnimalsLogic";
+        public const string KebabStyleEnergyTab = "KebabStyleEnergyTab";
+        public const string KebabStyleModDiff = "KebabStyleModDiff";
+        public const string KebabStyleMending = "KebabStyleMending";
+        public const string KebabStylePrepareLanding = "KebabStylePrepareLanding";
+        public const string RenameEverythingSettingsSave = "RenameEverythingSettingsSaveFixFeatures";
 
         public const string CoreSk = "Core SK (skyarkhangel.HSK)";
 
