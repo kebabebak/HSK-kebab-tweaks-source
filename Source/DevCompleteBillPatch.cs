@@ -20,7 +20,9 @@ namespace HSK.KebabTweaks
     /// when those calls and the bill-row members still match. If SK.BillDevCompletePatches is
     /// already loaded, the hook is not installed. Better Workbench Management is optional: the
     /// button sits left of its store button, and left of paste or unlink only while those buttons
-    /// are shown. Missing BWM members leave the vanilla suspend alignment.
+    /// are shown. Missing BWM members leave the vanilla suspend alignment. BoundUft and
+    /// UnfinishedThing.ingredients are read only from a live instance: a bill that has not started
+    /// has no unfinished thing, and FieldInfo.GetValue(null) throws TargetException.
     ///
     /// Проблема: режим разработчика может поставить продукт или добить незавершёнку, которую пешка
     /// уже начала, но поставленное задание верстака нельзя выполнить один раз со вкладки заданий.
@@ -32,6 +34,8 @@ namespace HSK.KebabTweaks
     /// SK.BillDevCompletePatches уже загружен, хук не ставится. Better Workbench Management
     /// необязателен: кнопка стоит слева от его кнопки склада и слева от вставки или разрыва связи
     /// только пока эти кнопки видны. Пропавшие члены BWM оставляют ванильное выравнивание у паузы.
+    /// BoundUft и UnfinishedThing.ingredients читаются только с живого экземпляра: у ещё не
+    /// начатого задания незавершёнки нет, а FieldInfo.GetValue(null) кидает TargetException.
     /// </summary>
     public static class DevCompleteBillFeatures
     {
@@ -318,8 +322,8 @@ namespace HSK.KebabTweaks
 
             RecipeDef recipe = bill.recipe;
             List<Thing> ingredients = new List<Thing>();
-            UnfinishedThing uft = boundUftProperty?.GetValue(bill as Bill_ProductionWithUft) as UnfinishedThing;
-            List<Thing> uftIngredients = unfinishedIngredientsField?.GetValue(uft) as List<Thing>;
+            UnfinishedThing uft = ReadBoundUft(bill);
+            List<Thing> uftIngredients = ReadUnfinishedIngredients(uft);
             if (uft != null && !uft.Destroyed && uftIngredients != null)
             {
                 ingredients.AddRange(uftIngredients);
@@ -381,6 +385,37 @@ namespace HSK.KebabTweaks
             }
 
             notifyIterationCompleted.Invoke(bill, new object[] { worker, ingredients });
+        }
+
+        /// <summary>
+        /// Reads BoundUft only from a Bill_ProductionWithUft instance. A plain Bill_Production has no such property, and a bill that has not started yet has a null unfinished thing.
+        ///
+        /// Читает BoundUft только у экземпляра Bill_ProductionWithUft. У обычного Bill_Production этого свойства нет, а у ещё не начатого задания незавершёнка пустая.
+        /// </summary>
+        static UnfinishedThing ReadBoundUft(Bill_Production bill)
+        {
+            Bill_ProductionWithUft uftBill = bill as Bill_ProductionWithUft;
+            if (uftBill == null || boundUftProperty == null)
+            {
+                return null;
+            }
+
+            return boundUftProperty.GetValue(uftBill) as UnfinishedThing;
+        }
+
+        /// <summary>
+        /// Reads UnfinishedThing.ingredients only when the unfinished thing exists. FieldInfo.GetValue(null) throws TargetException.
+        ///
+        /// Читает UnfinishedThing.ingredients только когда незавершёнка есть. FieldInfo.GetValue(null) кидает TargetException.
+        /// </summary>
+        static List<Thing> ReadUnfinishedIngredients(UnfinishedThing uft)
+        {
+            if (uft == null || unfinishedIngredientsField == null)
+            {
+                return null;
+            }
+
+            return unfinishedIngredientsField.GetValue(uft) as List<Thing>;
         }
 
         static Pawn FindWorker(Map map)

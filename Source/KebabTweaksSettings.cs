@@ -2124,92 +2124,69 @@ namespace HSK.KebabTweaks
                 true, false, ResetKebabStyleModSettings,
                 () =>
                 {
-                    DrawKebabStyleItemRow(
+                    DrawKebabStyleItemTriple(
                         listing, fullWidth,
                         "KebabTweaks.KebabStyle.WorkTab",
                         ref EnableKebabStyleWorkTab,
-                        KebabStyleModSettingsFeatures.WorkTabAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.WorkTabAvailable(),
                         "KebabTweaks.KebabStyle.Locks",
                         ref EnableKebabStyleLocks,
-                        KebabStyleModSettingsFeatures.LocksAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.LocksAvailable(),
                         "KebabTweaks.KebabStyle.Numbers",
                         ref EnableKebabStyleNumbers,
                         KebabStyleModSettingsFeatures.NumbersAvailable());
-                    DrawKebabStyleItemRow(
+                    DrawKebabStyleItemTriple(
                         listing, fullWidth,
                         "KebabTweaks.KebabStyle.WhatsMissing",
                         ref EnableKebabStyleWhatsMissing,
-                        KebabStyleModSettingsFeatures.WhatsMissingAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.WhatsMissingAvailable(),
                         "KebabTweaks.KebabStyle.UsefulMarks",
                         ref EnableKebabStyleUsefulMarks,
-                        KebabStyleModSettingsFeatures.UsefulMarksAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.UsefulMarksAvailable(),
                         "KebabTweaks.KebabStyle.AdaptiveStorage",
                         ref EnableKebabStyleAdaptiveStorage,
                         KebabStyleModSettingsFeatures.AdaptiveStorageAvailable());
-                    DrawKebabStyleItemRow(
+                    DrawKebabStyleItemTriple(
                         listing, fullWidth,
                         "KebabTweaks.KebabStyle.AlienRace",
                         ref EnableKebabStyleAlienRace,
-                        KebabStyleModSettingsFeatures.AlienRaceAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.AlienRaceAvailable(),
                         "KebabTweaks.KebabStyle.AllowTool",
                         ref EnableKebabStyleAllowTool,
-                        KebabStyleModSettingsFeatures.AllowToolAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.AllowToolAvailable(),
                         "KebabTweaks.KebabStyle.Androids",
                         ref EnableKebabStyleAndroids,
                         KebabStyleModSettingsFeatures.AndroidsAvailable());
-                    DrawKebabStyleItemRow(
+                    DrawKebabStyleItemTriple(
                         listing, fullWidth,
                         "KebabTweaks.KebabStyle.AnimalTab",
                         ref EnableKebabStyleAnimalTab,
-                        KebabStyleModSettingsFeatures.AnimalTabAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.AnimalTabAvailable(),
                         "KebabTweaks.KebabStyle.AnimalControls",
                         ref EnableKebabStyleAnimalControls,
-                        KebabStyleModSettingsFeatures.AnimalControlsAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.AnimalControlsAvailable(),
                         "KebabTweaks.KebabStyle.AnimalsAreFun",
                         ref EnableKebabStyleAnimalsAreFun,
                         KebabStyleModSettingsFeatures.AnimalsAreFunAvailable());
-                    DrawKebabStyleItemRow(
+                    DrawKebabStyleItemTriple(
                         listing, fullWidth,
                         "KebabTweaks.KebabStyle.AnimalsLogic",
                         ref EnableKebabStyleAnimalsLogic,
-                        KebabStyleModSettingsFeatures.AnimalsLogicAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.AnimalsLogicAvailable(),
                         "KebabTweaks.KebabStyle.EnergyTab",
                         ref EnableKebabStyleEnergyTab,
-                        KebabStyleModSettingsFeatures.EnergyTabAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.EnergyTabAvailable(),
                         "KebabTweaks.KebabStyle.ModDiff",
                         ref EnableKebabStyleModDiff,
                         KebabStyleModSettingsFeatures.ModDiffAvailable());
-                    DrawKebabStyleItemRow(
+                    DrawKebabStyleItemPair(
                         listing, fullWidth,
                         "KebabTweaks.KebabStyle.Mending",
                         ref EnableKebabStyleMending,
-                        KebabStyleModSettingsFeatures.MendingAvailable());
-                    DrawKebabStyleItemRow(
-                        listing, fullWidth,
+                        KebabStyleModSettingsFeatures.MendingAvailable(),
                         "KebabTweaks.KebabStyle.PrepareLanding",
                         ref EnableKebabStylePrepareLanding,
-                        KebabStyleModSettingsFeatures.PrepareLandingAvailable(),
-                        separatorAfter: false);
+                        KebabStyleModSettingsFeatures.PrepareLandingAvailable());
                 },
                 extraSearchKeys: new[]
                 {
@@ -2250,25 +2227,247 @@ namespace HSK.KebabTweaks
                 });
         }
 
-        void DrawKebabStyleItemRow(
+        /// <summary>
+        /// Draws three kebab-style checkboxes on one row. Each item is one third of a normal row,
+        /// with the same checkbox inset from the gray separator on its right.
+        ///
+        /// Рисует три чекбокса kebab-style в одной строке. Каждый пункт - треть обычной строки,
+        /// с тем же отступом чекбокса от серого разделителя справа.
+        /// </summary>
+        void DrawKebabStyleItemTriple(
             Listing_Standard listing,
             float fullWidth,
-            string labelKey,
-            ref bool value,
-            bool available,
+            string leftKey,
+            ref bool leftValue,
+            bool leftAvailable,
+            string middleKey,
+            ref bool middleValue,
+            bool middleAvailable,
+            string rightKey,
+            ref bool rightValue,
+            bool rightAvailable,
             bool separatorAfter = true)
         {
-            DrawSettingsCheckboxRow(
+            DrawKebabStyleItemCells(
                 listing,
-                labelKey.Translate(),
-                ref value,
-                true,
-                (labelKey + ".Tooltip").Translate(),
-                dependencyAvailable: available);
+                fullWidth,
+                leftKey,
+                ref leftValue,
+                leftAvailable,
+                middleKey,
+                ref middleValue,
+                middleAvailable,
+                rightKey,
+                ref rightValue,
+                rightAvailable,
+                hasRight: true,
+                separatorAfter);
+        }
+
+        /// <summary>
+        /// Draws the last two kebab-style checkboxes on the left and in the middle of the row.
+        ///
+        /// Рисует последние два чекбокса kebab-style слева и посередине строки.
+        /// </summary>
+        void DrawKebabStyleItemPair(
+            Listing_Standard listing,
+            float fullWidth,
+            string leftKey,
+            ref bool leftValue,
+            bool leftAvailable,
+            string middleKey,
+            ref bool middleValue,
+            bool middleAvailable)
+        {
+            bool unused = false;
+            DrawKebabStyleItemCells(
+                listing,
+                fullWidth,
+                leftKey,
+                ref leftValue,
+                leftAvailable,
+                middleKey,
+                ref middleValue,
+                middleAvailable,
+                null,
+                ref unused,
+                false,
+                hasRight: false,
+                separatorAfter: false);
+        }
+
+        /// <summary>
+        /// Places the shortened kebab-style items left to right. A gray vertical line separates
+        /// them, and each checkbox keeps the same inset a full-width checkbox has from the right
+        /// end of its gray line. Each item veils on its own rect.
+        ///
+        /// Ставит сокращённые пункты kebab-style слева направо. Серая вертикальная линия
+        /// разделяет их, и каждый чекбокс сохраняет тот же отступ, что у чекбокса на всю ширину
+        /// от правого конца его серой линии. Каждый пункт затемняется своим прямоугольником.
+        /// </summary>
+        void DrawKebabStyleItemCells(
+            Listing_Standard listing,
+            float fullWidth,
+            string leftKey,
+            ref bool leftValue,
+            bool leftAvailable,
+            string middleKey,
+            ref bool middleValue,
+            bool middleAvailable,
+            string rightKey,
+            ref bool rightValue,
+            bool rightAvailable,
+            bool hasRight,
+            bool separatorAfter)
+        {
+            string leftLabel = leftKey.Translate();
+            string middleLabel = middleKey.Translate();
+            string rightLabel = hasRight ? rightKey.Translate() : string.Empty;
+            float third = fullWidth / 3f;
+            float cellWidth = Mathf.Max(10f, third - bodyContentInset * 2f);
+            float rowHeight = Mathf.Max(
+                CalcKebabStyleItemHeight(leftLabel, cellWidth),
+                CalcKebabStyleItemHeight(middleLabel, cellWidth));
+            if (hasRight)
+            {
+                rowHeight = Mathf.Max(rowHeight, CalcKebabStyleItemHeight(rightLabel, cellWidth));
+            }
+
+            Rect row = listing.GetRect(rowHeight);
+            float lineHeight = rowHeight + SettingsCheckboxRowGap;
+            DrawKebabStyleItemCell(
+                KebabStyleItemRect(0f, third, row.y, rowHeight),
+                leftLabel,
+                (leftKey + ".Tooltip").Translate(),
+                ref leftValue,
+                leftAvailable);
+            DrawKebabStyleColumnSeparator(third, row.y, lineHeight);
+            DrawKebabStyleItemCell(
+                KebabStyleItemRect(third, third * 2f, row.y, rowHeight),
+                middleLabel,
+                (middleKey + ".Tooltip").Translate(),
+                ref middleValue,
+                middleAvailable);
+            DrawKebabStyleColumnSeparator(third * 2f, row.y, lineHeight);
+            if (hasRight)
+            {
+                DrawKebabStyleItemCell(
+                    KebabStyleItemRect(third * 2f, fullWidth, row.y, rowHeight),
+                    rightLabel,
+                    (rightKey + ".Tooltip").Translate(),
+                    ref rightValue,
+                    rightAvailable);
+            }
+
+            listing.Gap(SettingsCheckboxRowGap);
             if (separatorAfter)
             {
                 DrawSettingsRowSeparator(listing, fullWidth);
             }
+        }
+
+        /// <summary>
+        /// One shortened item: the same left and right inset a normal settings row uses inside its third.
+        ///
+        /// Один сокращённый пункт: тот же левый и правый отступ, что у обычной строки настроек, внутри своей трети.
+        /// </summary>
+        private static Rect KebabStyleItemRect(float segmentLeft, float segmentRight, float y, float height)
+        {
+            float inset = bodyContentInset;
+            return new Rect(segmentLeft + inset, y, Mathf.Max(10f, segmentRight - segmentLeft - inset * 2f), height);
+        }
+
+        /// <summary>
+        /// Gray vertical line whose right edge is the right edge of one shortened item.
+        ///
+        /// Серая вертикальная линия, правый край которой совпадает с правым краем одного сокращённого пункта.
+        /// </summary>
+        private static void DrawKebabStyleColumnSeparator(float rightEdge, float y, float height)
+        {
+            if (Event.current.type != EventType.Repaint)
+            {
+                return;
+            }
+
+            Color previousColor = GUI.color;
+            GUI.color = SettingsRowSeparatorColor;
+            GUI.DrawTexture(new Rect(rightEdge - 1f, y, 1f, height), BaseContent.WhiteTex);
+            GUI.color = previousColor;
+        }
+
+        private static float CalcKebabStyleItemHeight(string label, float cellWidth)
+        {
+            float labelWidth = Mathf.Max(10f, cellWidth - CheckboxControlSize - 6f);
+            return Mathf.Max(SettingsCheckboxRowHeight, Text.CalcHeight(label, labelWidth));
+        }
+
+        /// <summary>
+        /// Draws one shortened kebab-style checkbox. The checkbox is placed on the right edge of this item.
+        ///
+        /// Рисует один сокращённый чекбокс kebab-style. Чекбокс стоит у правого края этого пункта.
+        /// </summary>
+        private static void DrawKebabStyleItemCell(
+            Rect row,
+            string label,
+            string tooltip,
+            ref bool value,
+            bool available)
+        {
+            bool interactive = bodyContentInteractive && available;
+            BlockDisabledSettingsRowInput(row, !interactive);
+            string tip = tooltip ?? string.Empty;
+            if (!available && bodyContentInteractive)
+            {
+                string missingNote = "KebabTweaks.MissingDependenciesTooltip".Translate();
+                tip = tip.NullOrEmpty() ? missingNote : missingNote + "\n\n" + tip;
+            }
+
+            if (!tip.NullOrEmpty())
+            {
+                if (interactive && Mouse.IsOver(row))
+                {
+                    Widgets.DrawHighlight(row);
+                }
+
+                TooltipHandler.TipRegion(row, tip);
+            }
+
+            bool shown = value;
+            Widgets.CheckboxLabeled(row, label, ref shown, disabled: !interactive);
+            if (interactive)
+            {
+                value = shown;
+            }
+
+            if (value != true)
+            {
+                DrawKebabStyleItemUnderline(row, label);
+            }
+
+            DrawDisabledSettingsRowVeil(row, !interactive);
+        }
+
+        /// <summary>
+        /// Underlines a shortened kebab-style label without running the line under the checkbox.
+        ///
+        /// Подчёркивает сокращённый лейбл kebab-style, не заводя линию под чекбокс.
+        /// </summary>
+        private static void DrawKebabStyleItemUnderline(Rect row, string text)
+        {
+            if (Event.current.type != EventType.Repaint || text.NullOrEmpty())
+            {
+                return;
+            }
+
+            Vector2 size = CalcUnwrappedLabelSize(text);
+            float maxWidth = Mathf.Max(0f, row.width - CheckboxControlSize - 6f);
+            float y = row.yMax - NonDefaultUnderlineThickness - 3f;
+            Color previous = GUI.color;
+            GUI.color = NonDefaultUnderlineColor;
+            GUI.DrawTexture(
+                new Rect(row.x, y, Mathf.Min(size.x, maxWidth), NonDefaultUnderlineThickness),
+                BaseContent.WhiteTex);
+            GUI.color = previous;
         }
 
         void DrawObsoletePatchesSection(Listing_Standard listing, float fullWidth)
