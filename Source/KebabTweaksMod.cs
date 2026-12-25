@@ -455,6 +455,11 @@ namespace HSK.KebabTweaks
                     KebabTweaksSettings.IsRenameEverythingSettingsSaveFixEnabled(), null,
                     FeatureAvailability.RenameEverythingSettingsSave,
                     () => RenameEverythingSettingsSaveFixFeatures.Apply(harmony));
+                CommunicableDiseasesSettingsSaveFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedCommunicableDiseasesSettingsSave,
+                    KebabTweaksSettings.IsCommunicableDiseasesSettingsSaveEnabled(), null,
+                    FeatureAvailability.CommunicableDiseasesSettingsSave,
+                    () => CommunicableDiseasesSettingsSaveFeatures.Apply(harmony));
                 ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedArchitectSearchResearchPatch,
                     KebabTweaksSettings.IsArchitectSearchResearchPatchEnabled(), null,
                     "ArchitectSearchResearchPatchFeatures",
@@ -472,6 +477,11 @@ namespace HSK.KebabTweaks
                     KebabTweaksSettings.IsDevCompleteBillEnabled(), null,
                     FeatureAvailability.DevCompleteBill,
                     () => DevCompleteBillFeatures.Apply(harmony));
+                PetsSleepWithColonistsFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedPetsSleepWithColonists,
+                    KebabTweaksSettings.IsPetsSleepWithColonistsEnabled(), null,
+                    FeatureAvailability.PetsSleepWithColonists,
+                    () => PetsSleepWithColonistsFeatures.Apply(harmony));
                 WorkTabSearchFeatures.NoteIfMissing();
                 ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedWorkTabSearch,
                     KebabTweaksSettings.IsWorkTabSearchEnabled(), null,

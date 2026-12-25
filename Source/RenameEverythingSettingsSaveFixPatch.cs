@@ -46,7 +46,7 @@ namespace HSK.KebabTweaks
     {
         const string PackageId = "Mlie.XNDRenameEverything";
         const string SettingsTypeName = "RenameEverything.RenameEverythingSettings";
-        const string FeatureName = "Rename Everything Settings Save Fix";
+        const string FeatureName = "Rename Everything Settings Save";
 
         static Type settingsType;
         static bool drawingSettings;

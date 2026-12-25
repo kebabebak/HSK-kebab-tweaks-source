@@ -516,6 +516,7 @@ namespace HSK.KebabTweaks
             Bool(list, "overlay-mask", () => KebabTweaksSettings.EnableOverlayMaskFlammability,
                 () => !FixSymptomProbe.IsOverlayMaskFlammabilityPatchLeftover());
             Bool(list, "dev-complete-bill", () => KebabTweaksSettings.EnableDevCompleteBill, true);
+            Bool(list, "pets-sleep", () => KebabTweaksSettings.EnablePetsSleepWithColonists, true);
             Bool(list, "work-search", () => KebabTweaksSettings.EnableWorkTabSearch, true);
             Bool(list, "work-search:clear", () => KebabTweaksSettings.EnableWorkTabSearchClearHotkey, true);
             Bool(list, "work-search:scroll", () => KebabTweaksSettings.EnableWorkTabSearchScrollHotkey, true);
@@ -544,6 +545,13 @@ namespace HSK.KebabTweaks
             Bool(list, "kebab-style:mod-diff", () => KebabTweaksSettings.EnableKebabStyleModDiff, true);
             Bool(list, "kebab-style:mending", () => KebabTweaksSettings.EnableKebabStyleMending, true);
             Bool(list, "kebab-style:prepare-landing", () => KebabTweaksSettings.EnableKebabStylePrepareLanding, true);
+            Bool(list, "kebab-style:communicable-diseases", () => KebabTweaksSettings.EnableKebabStyleCommunicableDiseases, true);
+            Bool(list, "kebab-style:nice-plants", () => KebabTweaksSettings.EnableKebabStyleNicePlants, true);
+            Bool(list, "kebab-style:non-uno-pinata", () => KebabTweaksSettings.EnableKebabStyleNonUnoPinata, true);
+            Bool(list, "kebab-style:research-tree", () => KebabTweaksSettings.EnableKebabStyleResearchTree, true);
+            Bool(list, "kebab-style:rwlayout", () => KebabTweaksSettings.EnableKebabStyleRWLayout, true);
+            Bool(list, "kebab-style:snap-out", () => KebabTweaksSettings.EnableKebabStyleSnapOut, true);
+            Bool(list, "kebab-style:zitools", () => KebabTweaksSettings.EnableKebabStyleZiTools, true);
             Bool(list, "patch-obsolete", () => KebabTweaksSettings.EnableObsoletePatches, false);
             Bool(list, "patch-obsolete:keep", () => KebabTweaksSettings.DoNotResetObsoletePatchesOnReload, false);
 
@@ -638,6 +646,7 @@ namespace HSK.KebabTweaks
             Bool(list, "cell-door", () => KebabTweaksSettings.EnableCellDoorFix, true);
             Bool(list, "dev-toolbar", () => KebabTweaksSettings.EnableDevToolbarIconFix, true);
             Bool(list, "rename-save", () => KebabTweaksSettings.EnableRenameEverythingSettingsSaveFix, true);
+            Bool(list, "cd-save", () => KebabTweaksSettings.EnableCommunicableDiseasesSettingsSave, true);
             Bool(list, "map-preview", () => KebabTweaksSettings.EnableMapPreviewRngBaselineFix, true);
             Bool(list, "unified-xml", () => KebabTweaksSettings.EnableUnifiedXmlPathFix, true);
             Bool(list, "menu-bg", () => KebabTweaksSettings.EnableMainMenuBgFitFix,

@@ -88,6 +88,7 @@ namespace HSK.KebabTweaks
         public const string ArchitectSearch = "ArchitectSearchResearchPatchFeatures";
         public const string OverlayMaskFlammability = "OverlayMaskFlammabilityPatchFeatures";
         public const string DevCompleteBill = "DevCompleteBillFeatures";
+        public const string PetsSleepWithColonists = "PetsSleepWithColonistsFeatures";
         public const string ArchitectInfoBox = "ArchitectInfoBoxFpsFixFeatures";
         public const string SoldPawn = "SoldPawnExitGoodwillFixFeatures";
         public const string Paranoid = "ParanoidPerfectionistFeatures";
@@ -109,7 +110,15 @@ namespace HSK.KebabTweaks
         public const string KebabStyleModDiff = "KebabStyleModDiff";
         public const string KebabStyleMending = "KebabStyleMending";
         public const string KebabStylePrepareLanding = "KebabStylePrepareLanding";
+        public const string KebabStyleCommunicableDiseases = "KebabStyleCommunicableDiseases";
+        public const string KebabStyleNicePlants = "KebabStyleNicePlants";
+        public const string KebabStyleNonUnoPinata = "KebabStyleNonUnoPinata";
+        public const string KebabStyleResearchTree = "KebabStyleResearchTree";
+        public const string KebabStyleRWLayout = "KebabStyleRWLayout";
+        public const string KebabStyleSnapOut = "KebabStyleSnapOut";
+        public const string KebabStyleZiTools = "KebabStyleZiTools";
         public const string RenameEverythingSettingsSave = "RenameEverythingSettingsSaveFixFeatures";
+        public const string CommunicableDiseasesSettingsSave = "CommunicableDiseasesSettingsSaveFeatures";
 
         public const string CoreSk = "Core SK (skyarkhangel.HSK)";
 

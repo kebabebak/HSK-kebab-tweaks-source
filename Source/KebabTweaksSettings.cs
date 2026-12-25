@@ -77,6 +77,7 @@ namespace HSK.KebabTweaks
         public static bool EnableMonumentMaterialOnMapPatch = true;
         public static bool EnableOverlayMaskFlammability = true;
         public static bool EnableDevCompleteBill = true;
+        public static bool EnablePetsSleepWithColonists = true;
         public static bool EnableWorkTabSearch = true;
         public static bool EnableWorkTabSearchClearHotkey = true;
         public static bool EnableWorkTabSearchScrollHotkey = true;
@@ -101,6 +102,13 @@ namespace HSK.KebabTweaks
         public static bool EnableKebabStyleModDiff = true;
         public static bool EnableKebabStyleMending = true;
         public static bool EnableKebabStylePrepareLanding = true;
+        public static bool EnableKebabStyleCommunicableDiseases = true;
+        public static bool EnableKebabStyleNicePlants = true;
+        public static bool EnableKebabStyleNonUnoPinata = true;
+        public static bool EnableKebabStyleResearchTree = true;
+        public static bool EnableKebabStyleRWLayout = true;
+        public static bool EnableKebabStyleSnapOut = true;
+        public static bool EnableKebabStyleZiTools = true;
         public const int DefaultWorkTabExtraPages = 0;
         public const int MinWorkTabExtraPages = 0;
         public const int MaxWorkTabExtraPages = 30;
@@ -156,6 +164,7 @@ namespace HSK.KebabTweaks
         public static bool EnableCellDoorFix = true;
         public static bool EnableDevToolbarIconFix = true;
         public static bool EnableRenameEverythingSettingsSaveFix = true;
+        public static bool EnableCommunicableDiseasesSettingsSave = true;
 
 #if RIMWORLD_1_6
         public static bool AppliedCatCrazyTime;
@@ -201,6 +210,7 @@ namespace HSK.KebabTweaks
         public static bool AppliedMonumentMaterialOnMapPatch = true;
         public static bool AppliedOverlayMaskFlammability = true;
         public static bool AppliedDevCompleteBill = true;
+        public static bool AppliedPetsSleepWithColonists = true;
         public static bool AppliedWorkTabSearch = true;
         public static bool AppliedKebabStyleModSettings = true;
         public static bool AppliedWikiRimCompat = true;
@@ -240,6 +250,7 @@ namespace HSK.KebabTweaks
         public static bool AppliedCellDoorFix = true;
         public static bool AppliedDevToolbarIconFix = true;
         public static bool AppliedRenameEverythingSettingsSaveFix = true;
+        public static bool AppliedCommunicableDiseasesSettingsSave = true;
 
         public static bool LowTpsEnableLogging;
         public static bool LowTpsColonistsOnly;
@@ -522,6 +533,16 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
+        /// True when listed pets may sleep on a colonist's bed or beside an already sleeping animal of the same race.
+        ///
+        /// True, когда перечисленные питомцы могут спать на кровати колониста или рядом с уже спящим животным своей расы.
+        /// </summary>
+        public static bool IsPetsSleepWithColonistsEnabled()
+        {
+            return IsPatchRunning(EnablePetsSleepWithColonists, false, FeatureAvailability.PetsSleepWithColonists);
+        }
+
+        /// <summary>
         /// True when a free colonist should stay inside the painted pocket they can walk.
         ///
         /// True, когда свободный колонист должен оставаться в закрашенном кармане, куда он дойдёт.
@@ -727,6 +748,48 @@ namespace HSK.KebabTweaks
         {
             return IsKebabStyleModSettingsEnabled() && EnableKebabStylePrepareLanding &&
                 KebabStyleModSettingsFeatures.PrepareLandingAvailable();
+        }
+
+        public static bool IsKebabStyleCommunicableDiseasesEnabled()
+        {
+            return IsKebabStyleModSettingsEnabled() && EnableKebabStyleCommunicableDiseases &&
+                KebabStyleModSettingsFeatures.CommunicableDiseasesAvailable();
+        }
+
+        public static bool IsKebabStyleNicePlantsEnabled()
+        {
+            return IsKebabStyleModSettingsEnabled() && EnableKebabStyleNicePlants &&
+                KebabStyleModSettingsFeatures.NicePlantsAvailable();
+        }
+
+        public static bool IsKebabStyleNonUnoPinataEnabled()
+        {
+            return IsKebabStyleModSettingsEnabled() && EnableKebabStyleNonUnoPinata &&
+                KebabStyleModSettingsFeatures.NonUnoPinataAvailable();
+        }
+
+        public static bool IsKebabStyleResearchTreeEnabled()
+        {
+            return IsKebabStyleModSettingsEnabled() && EnableKebabStyleResearchTree &&
+                KebabStyleModSettingsFeatures.ResearchTreeAvailable();
+        }
+
+        public static bool IsKebabStyleRWLayoutEnabled()
+        {
+            return IsKebabStyleModSettingsEnabled() && EnableKebabStyleRWLayout &&
+                KebabStyleModSettingsFeatures.RWLayoutAvailable();
+        }
+
+        public static bool IsKebabStyleSnapOutEnabled()
+        {
+            return IsKebabStyleModSettingsEnabled() && EnableKebabStyleSnapOut &&
+                KebabStyleModSettingsFeatures.SnapOutAvailable();
+        }
+
+        public static bool IsKebabStyleZiToolsEnabled()
+        {
+            return IsKebabStyleModSettingsEnabled() && EnableKebabStyleZiTools &&
+                KebabStyleModSettingsFeatures.ZiToolsAvailable();
         }
 
         /// <summary>
@@ -1186,6 +1249,23 @@ namespace HSK.KebabTweaks
                 EnableRenameEverythingSettingsSaveFix,
                 false,
                 FeatureAvailability.RenameEverythingSettingsSave);
+        }
+
+        /// <summary>
+        /// True when the Communicable Diseases settings window should skip the per-frame
+        /// settings write. The hook stays off when that draw no longer calls the write, or
+        /// when Communicable Diseases is absent.
+        ///
+        /// True, когда окно настроек Communicable Diseases должно пропускать запись настроек на
+        /// каждом кадре. Хук не работает, когда эта отрисовка больше не зовёт запись или когда
+        /// Communicable Diseases нет.
+        /// </summary>
+        public static bool IsCommunicableDiseasesSettingsSaveEnabled()
+        {
+            return IsFixRunning(
+                EnableCommunicableDiseasesSettingsSave,
+                false,
+                FeatureAvailability.CommunicableDiseasesSettingsSave);
         }
 
         /// <summary>
@@ -1927,6 +2007,16 @@ namespace HSK.KebabTweaks
                 null,
                 availabilityId: FeatureAvailability.DevCompleteBill);
 
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.PetsSleepWithColonists",
+                "KebabTweaks.Patch.PetsSleepWithColonists".Translate(),
+                "KebabTweaks.Patch.PetsSleepWithColonists.Tooltip".Translate(),
+                null,
+                ref EnablePetsSleepWithColonists, AppliedPetsSleepWithColonists, true, false,
+                ResetPetsSleepWithColonists,
+                null,
+                availabilityId: FeatureAvailability.PetsSleepWithColonists);
+
             if (HasAnyObsoletePatchLeftover())
             {
                 DrawObsoletePatchesSection(listing, fullWidth);
@@ -2179,14 +2269,40 @@ namespace HSK.KebabTweaks
                         "KebabTweaks.KebabStyle.ModDiff",
                         ref EnableKebabStyleModDiff,
                         KebabStyleModSettingsFeatures.ModDiffAvailable());
-                    DrawKebabStyleItemPair(
+                    DrawKebabStyleItemTriple(
                         listing, fullWidth,
                         "KebabTweaks.KebabStyle.Mending",
                         ref EnableKebabStyleMending,
                         KebabStyleModSettingsFeatures.MendingAvailable(),
                         "KebabTweaks.KebabStyle.PrepareLanding",
                         ref EnableKebabStylePrepareLanding,
-                        KebabStyleModSettingsFeatures.PrepareLandingAvailable());
+                        KebabStyleModSettingsFeatures.PrepareLandingAvailable(),
+                        "KebabTweaks.KebabStyle.CommunicableDiseases",
+                        ref EnableKebabStyleCommunicableDiseases,
+                        KebabStyleModSettingsFeatures.CommunicableDiseasesAvailable());
+                    DrawKebabStyleItemTriple(
+                        listing, fullWidth,
+                        "KebabTweaks.KebabStyle.NicePlants",
+                        ref EnableKebabStyleNicePlants,
+                        KebabStyleModSettingsFeatures.NicePlantsAvailable(),
+                        "KebabTweaks.KebabStyle.NonUnoPinata",
+                        ref EnableKebabStyleNonUnoPinata,
+                        KebabStyleModSettingsFeatures.NonUnoPinataAvailable(),
+                        "KebabTweaks.KebabStyle.ResearchTree",
+                        ref EnableKebabStyleResearchTree,
+                        KebabStyleModSettingsFeatures.ResearchTreeAvailable());
+                    DrawKebabStyleItemTriple(
+                        listing, fullWidth,
+                        "KebabTweaks.KebabStyle.RWLayout",
+                        ref EnableKebabStyleRWLayout,
+                        KebabStyleModSettingsFeatures.RWLayoutAvailable(),
+                        "KebabTweaks.KebabStyle.SnapOut",
+                        ref EnableKebabStyleSnapOut,
+                        KebabStyleModSettingsFeatures.SnapOutAvailable(),
+                        "KebabTweaks.KebabStyle.ZiTools",
+                        ref EnableKebabStyleZiTools,
+                        KebabStyleModSettingsFeatures.ZiToolsAvailable(),
+                        separatorAfter: false);
                 },
                 extraSearchKeys: new[]
                 {
@@ -2224,6 +2340,20 @@ namespace HSK.KebabTweaks
                     "KebabTweaks.KebabStyle.Mending.Tooltip",
                     "KebabTweaks.KebabStyle.PrepareLanding",
                     "KebabTweaks.KebabStyle.PrepareLanding.Tooltip",
+                    "KebabTweaks.KebabStyle.CommunicableDiseases",
+                    "KebabTweaks.KebabStyle.CommunicableDiseases.Tooltip",
+                    "KebabTweaks.KebabStyle.NicePlants",
+                    "KebabTweaks.KebabStyle.NicePlants.Tooltip",
+                    "KebabTweaks.KebabStyle.NonUnoPinata",
+                    "KebabTweaks.KebabStyle.NonUnoPinata.Tooltip",
+                    "KebabTweaks.KebabStyle.ResearchTree",
+                    "KebabTweaks.KebabStyle.ResearchTree.Tooltip",
+                    "KebabTweaks.KebabStyle.RWLayout",
+                    "KebabTweaks.KebabStyle.RWLayout.Tooltip",
+                    "KebabTweaks.KebabStyle.SnapOut",
+                    "KebabTweaks.KebabStyle.SnapOut.Tooltip",
+                    "KebabTweaks.KebabStyle.ZiTools",
+                    "KebabTweaks.KebabStyle.ZiTools.Tooltip",
                 });
         }
 
@@ -2262,38 +2392,6 @@ namespace HSK.KebabTweaks
                 rightAvailable,
                 hasRight: true,
                 separatorAfter);
-        }
-
-        /// <summary>
-        /// Draws the last two kebab-style checkboxes on the left and in the middle of the row.
-        ///
-        /// Рисует последние два чекбокса kebab-style слева и посередине строки.
-        /// </summary>
-        void DrawKebabStyleItemPair(
-            Listing_Standard listing,
-            float fullWidth,
-            string leftKey,
-            ref bool leftValue,
-            bool leftAvailable,
-            string middleKey,
-            ref bool middleValue,
-            bool middleAvailable)
-        {
-            bool unused = false;
-            DrawKebabStyleItemCells(
-                listing,
-                fullWidth,
-                leftKey,
-                ref leftValue,
-                leftAvailable,
-                middleKey,
-                ref middleValue,
-                middleAvailable,
-                null,
-                ref unused,
-                false,
-                hasRight: false,
-                separatorAfter: false);
         }
 
         /// <summary>
@@ -2925,6 +3023,7 @@ namespace HSK.KebabTweaks
             }
 
             DrawRenameEverythingSettingsSaveFixPatchBlock(listing, fullWidth);
+            DrawCommunicableDiseasesSettingsSavePatchBlock(listing, fullWidth);
 
             if (HasAnyObsoleteLeftover())
             {
@@ -4003,6 +4102,21 @@ namespace HSK.KebabTweaks
                 FixErrorTraceCatalog.RenameEverythingSettingsSaveFix,
                 FixErrorTraceCatalog.RenameEverythingSettingsSaveFixTipId,
                 availabilityId: FeatureAvailability.RenameEverythingSettingsSave);
+        }
+
+        private void DrawCommunicableDiseasesSettingsSavePatchBlock(Listing_Standard listing, float fullWidth)
+        {
+            DrawPatchBlock(listing, fullWidth,
+                "KebabTweaks.Patch.CommunicableDiseasesSettingsSave",
+                "KebabTweaks.Patch.CommunicableDiseasesSettingsSave".Translate(),
+                "KebabTweaks.Patch.CommunicableDiseasesSettingsSave.Tooltip".Translate(),
+                null,
+                ref EnableCommunicableDiseasesSettingsSave, AppliedCommunicableDiseasesSettingsSave,
+                true, false, ResetCommunicableDiseasesSettingsSave,
+                null,
+                FixErrorTraceCatalog.CommunicableDiseasesSettingsSave,
+                FixErrorTraceCatalog.CommunicableDiseasesSettingsSaveTipId,
+                availabilityId: FeatureAvailability.CommunicableDiseasesSettingsSave);
         }
 
         private void DrawCraftableArmorsResearchFixPatchBlock(
@@ -5813,6 +5927,7 @@ namespace HSK.KebabTweaks
             ResetMonumentMaterialOnMapPatch();
             ResetOverlayMaskFlammability();
             ResetDevCompleteBill();
+            ResetPetsSleepWithColonists();
             ResetWorkTabSearch();
             ResetKebabStyleModSettings();
             ResetObsoletePatches();
@@ -5888,6 +6003,7 @@ namespace HSK.KebabTweaks
             ResetCellDoorFix();
             ResetDevToolbarIconFix();
             ResetRenameEverythingSettingsSaveFix();
+            ResetCommunicableDiseasesSettingsSave();
         }
 
         private static void ResetKebabSwitches()
@@ -6183,6 +6299,11 @@ namespace HSK.KebabTweaks
             EnableDevCompleteBill = true;
         }
 
+        static void ResetPetsSleepWithColonists()
+        {
+            EnablePetsSleepWithColonists = true;
+        }
+
         private static void ResetWorkTabSearch()
         {
             EnableWorkTabSearch = true;
@@ -6217,6 +6338,13 @@ namespace HSK.KebabTweaks
             EnableKebabStyleModDiff = true;
             EnableKebabStyleMending = true;
             EnableKebabStylePrepareLanding = true;
+            EnableKebabStyleCommunicableDiseases = true;
+            EnableKebabStyleNicePlants = true;
+            EnableKebabStyleNonUnoPinata = true;
+            EnableKebabStyleResearchTree = true;
+            EnableKebabStyleRWLayout = true;
+            EnableKebabStyleSnapOut = true;
+            EnableKebabStyleZiTools = true;
         }
 
         /// <summary>
@@ -6936,6 +7064,11 @@ namespace HSK.KebabTweaks
             EnableRenameEverythingSettingsSaveFix = true;
         }
 
+        private static void ResetCommunicableDiseasesSettingsSave()
+        {
+            EnableCommunicableDiseasesSettingsSave = true;
+        }
+
         public override void ExposeData()
         {
             base.ExposeData();
@@ -7024,6 +7157,8 @@ namespace HSK.KebabTweaks
                 defaultValue: true);
             Scribe_Values.Look(ref EnableDevCompleteBill, "EnableDevCompleteBill",
                 defaultValue: true);
+            Scribe_Values.Look(ref EnablePetsSleepWithColonists, "EnablePetsSleepWithColonists",
+                defaultValue: true);
             Scribe_Values.Look(ref EnableWorkTabSearch, "EnableWorkTabSearch",
                 defaultValue: true);
             Scribe_Values.Look(ref EnableWorkTabSearchClearHotkey, "EnableWorkTabSearchClearHotkey",
@@ -7071,6 +7206,20 @@ namespace HSK.KebabTweaks
             Scribe_Values.Look(ref EnableKebabStyleMending, "EnableKebabStyleMending",
                 defaultValue: true);
             Scribe_Values.Look(ref EnableKebabStylePrepareLanding, "EnableKebabStylePrepareLanding",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableKebabStyleCommunicableDiseases, "EnableKebabStyleCommunicableDiseases",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableKebabStyleNicePlants, "EnableKebabStyleNicePlants",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableKebabStyleNonUnoPinata, "EnableKebabStyleNonUnoPinata",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableKebabStyleResearchTree, "EnableKebabStyleResearchTree",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableKebabStyleRWLayout, "EnableKebabStyleRWLayout",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableKebabStyleSnapOut, "EnableKebabStyleSnapOut",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableKebabStyleZiTools, "EnableKebabStyleZiTools",
                 defaultValue: true);
             Scribe_Values.Look(ref WorkTabExtraPagesAtStart, "WorkTabExtraPagesAtStart",
                 DefaultWorkTabExtraPagesAtStart);
@@ -7183,6 +7332,8 @@ namespace HSK.KebabTweaks
             Scribe_Values.Look(ref EnableDevToolbarIconFix, "EnableDevToolbarIconFix",
                 defaultValue: true);
             Scribe_Values.Look(ref EnableRenameEverythingSettingsSaveFix, "EnableRenameEverythingSettingsSaveFix",
+                defaultValue: true);
+            Scribe_Values.Look(ref EnableCommunicableDiseasesSettingsSave, "EnableCommunicableDiseasesSettingsSave",
                 defaultValue: true);
 
 

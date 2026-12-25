@@ -38,6 +38,7 @@ namespace HSK.KebabTweaks
         public const int ToggleableReadoutsGuiFixTipId = 28;
         public const int HugsLibLogPathFixTipId = 29;
         public const int RenameEverythingSettingsSaveFixTipId = 30;
+        public const int CommunicableDiseasesSettingsSaveTipId = 31;
 
         public const string TakeFromMending = @"Doio threw exception in WorkGiver DoBillsMakeWeapons: System.NullReferenceException: Object reference not set to an instance of an object
 [Ref 79A5B8F5]
@@ -513,6 +514,22 @@ Exception filling window for RimWorld.Dialog_ModSettings: System.IO.IOException:
    at Verse.LoadedModManager.WriteModSettings(String modIdentifier, String modHandleName, ModSettings settings)
    at RenameEverything.RenameEverythingSettings.DoWindowContents(Rect wrect)
    at RenameEverything.RenameEverything.DoSettingsWindowContents(Rect inRect)
+   at RimWorld.Dialog_ModSettings.DoWindowContents(Rect inRect)";
+
+        public const string CommunicableDiseasesSettingsSave =
+@"Exception while init saving file: SaveData\Config\Mod_Core_SK_CommunicableDiseases.xml
+System.IO.IOException: The process cannot access the file 'SaveData\Config\Mod_Core_SK_CommunicableDiseases.xml' because it is being used by another process.
+[Ref BE171DA6]
+   at Verse.ScribeSaver.InitSaving(String filePath, String documentElementName)
+   at Verse.LoadedModManager.WriteModSettings(String modIdentifier, String modHandleName, ModSettings settings)
+   at CommunicableDiseases.CommunicableDiseases.DoSettingsWindowContents(Rect inRect)
+   at RimWorld.Dialog_ModSettings.DoWindowContents(Rect inRect)
+   at Verse.Window.InnerWindowOnGUI(Int32 x)
+Exception filling window for RimWorld.Dialog_ModSettings: System.IO.IOException: The process cannot access the file 'SaveData\Config\Mod_Core_SK_CommunicableDiseases.xml' because it is being used by another process.
+[Ref 7DCC1204]
+   at Verse.ScribeSaver.InitSaving(String filePath, String documentElementName)
+   at Verse.LoadedModManager.WriteModSettings(String modIdentifier, String modHandleName, ModSettings settings)
+   at CommunicableDiseases.CommunicableDiseases.DoSettingsWindowContents(Rect inRect)
    at RimWorld.Dialog_ModSettings.DoWindowContents(Rect inRect)";
 
     }

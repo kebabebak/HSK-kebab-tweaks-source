@@ -17,8 +17,8 @@ namespace HSK.KebabTweaks
     /// <summary>
     /// Problem: Work Tab, Locks, Numbers, What's Missing, Useful Marks, Adaptive Storage
     /// Framework, Alien Race, Allow Tool, Androids, Animal Tab, Animal Controls, Animals Are
-    /// fun! (Continued), AnimalsLogic, Energy Tab, Mod Diff, Mending, and Prepare Landing
-    /// draw their mod settings with the default listing, so the rows have no gray separators
+    /// fun! (Continued), AnimalsLogic, Energy Tab, Mod Diff, Mending, Prepare Landing, and
+    /// Communicable Diseases draw their mod settings with the default listing, so the rows have no gray separators
     /// and the fields and sliders do not match the kebab limits row size. Adaptive Storage
     /// label styles live in DefDatabase of ContentLabelStyleDef. DefDatabase of Def does not
     /// contain those defs, so a scan of DefDatabase of Def draws none of the label-style rows.
@@ -35,10 +35,22 @@ namespace HSK.KebabTweaks
     /// line under them. A later header has a gap of one row above it. Energy Tab and Mending
     /// reset buttons stay the original quarter-width buttons, after a gray line, and are not
     /// settings rows. Mod Diff draws its five checkboxes from the RWLayout settings window.
+    /// Communicable Diseases draws the immunity checkbox, a gray line, and the spread slider
+    /// on the next row. The original window pins that slider to the bottom half and writes
+    /// the settings file every frame; this draw does not. Nice Plants Menu, Non Uno Pinata,
+    /// Research Tree SK, RWLayout, Snap Out!, and ZiTools use the same rows. Non Uno Pinata
+    /// centers When cremated, When downed, and When killed. The butcher strip checkbox is a
+    /// separate setting and sits under the corpse equipment row, with its extra rows kept
+    /// beside it. Research Tree and ZiTools put the slider on the right of its row. Each of
+    /// those settings rows has a gray line under it, including the last row and the row
+    /// before a centered header. RWLayout leaves the moved-examples line as a label, one row
+    /// below the last checkbox, with no gray line under that label. Allow Tool labels use the
+    /// width beside the control, so a line that fits stays on one row.
     ///
     /// Проблема: Work Tab, Locks, Numbers, What's Missing, Useful Marks, Adaptive Storage
     /// Framework, Alien Race, Allow Tool, Androids, Animal Tab, Animal Controls, Animals Are
-    /// fun! (Continued), AnimalsLogic, Energy Tab, Mod Diff, Mending и Prepare Landing рисуют
+    /// fun! (Continued), AnimalsLogic, Energy Tab, Mod Diff, Mending, Prepare Landing и
+    /// Communicable Diseases рисуют
     /// настройки обычным списком, без серых разделителей, а поля и ползунки не совпадают с
     /// высотой строки kebab limits. Стили подписей Adaptive Storage лежат в DefDatabase для
     /// ContentLabelStyleDef. В DefDatabase для Def этих дефов нет, поэтому обход DefDatabase
@@ -56,6 +68,18 @@ namespace HSK.KebabTweaks
     /// ними. У следующего заголовка сверху отступ в одну строку. Кнопки сброса Energy Tab и
     /// Mending остаются исходными кнопками шириной в четверть, после серой линии, и не
     /// являются строками настроек. Mod Diff рисует пять галочек из окна настроек RWLayout.
+    /// Communicable Diseases рисует галочку иммунитета, серую линию и ползунок распространения
+    /// на следующей строке. Исходное окно ставит этот ползунок на нижнюю половину и пишет файл
+    /// настроек каждый кадр; эта отрисовка так не делает. Nice Plants Menu, Non Uno Pinata,
+    /// Research Tree SK, RWLayout, Snap Out! и ZiTools используют те же строки. Non Uno Pinata
+    /// ставит «Когда кремируют», «Когда сражен» и «Когда убит» по центру. Галочка правил
+    /// раздевания при разделке - отдельная настройка и стоит под строкой снаряжения на трупе,
+    /// а её дополнительные строки остаются при ней. Research Tree и ZiTools ставят ползунок
+    /// справа в строке. Под каждым из этих пунктов настроек есть серая линия, включая последний
+    /// пункт и пункт перед заголовком по центру. RWLayout оставляет строку про перенос примеров
+    /// подписью, на одну строку ниже последней галочки, без серой линии под этой подписью.
+    /// Подписи Allow Tool занимают ширину рядом с элементом, поэтому строка, которой хватает
+    /// места, не переносится.
     /// </summary>
     public static class KebabStyleModSettingsFeatures
     {
@@ -93,6 +117,22 @@ namespace HSK.KebabTweaks
         public const string MendingVersion = "1eacac83d427";
         public const string PrepareLandingPackageId = "m00nl1ght.UnofficialUpdates.PrepareLanding";
         public const string PrepareLandingVersion = "1.6.1";
+        public const string CommunicableDiseasesPackageId = "skyarkhangel.HSK";
+        public const string CommunicableDiseasesVersion = "1.0.0.0";
+        public const string NicePlantsPackageId = "Andromeda.NicePlantsMenu";
+        public const string NicePlantsVersion = "1.7.0.0";
+        public const string NonUnoPinataPackageId = "avilmask.NonUnoPinata";
+        public const string NonUnoPinataVersion = "1.0.0.0";
+        public const string ResearchTreePackageId = "qwerty19106.researchtreesk";
+        public const string ResearchTreeVersion = "3.17.533";
+        public const string RWLayoutPackageId = "name.krypt.rimworld.rwlayout.alpha2";
+        public const string RWLayoutVersion = "1.0.0.0";
+        public const string SnapOutPackageId = "weilbyte.snapout";
+        public const string SnapOutVersion = "0.9.1";
+        public const string ZiToolsPackageId = "maxzicode.dws.zitools";
+        public const string ZiToolsVersion = "1.10.0.0";
+        const string AllowToolModId = "AllowTool";
+        const float AllowToolWideControlWidth = 260f;
 
         const float RowHeight = 32f;
         const float RowGap = 2f;
@@ -118,6 +158,13 @@ namespace HSK.KebabTweaks
         static bool modDiffReady;
         static bool mendingReady;
         static bool prepareLandingReady;
+        static bool communicableDiseasesReady;
+        static bool nicePlantsReady;
+        static bool nonUnoPinataReady;
+        static bool researchTreeReady;
+        static bool rwLayoutReady;
+        static bool snapOutReady;
+        static bool ziToolsReady;
         static bool workTabDrawFailed;
         static bool locksDrawFailed;
         static bool numbersDrawFailed;
@@ -135,6 +182,13 @@ namespace HSK.KebabTweaks
         static bool modDiffDrawFailed;
         static bool mendingDrawFailed;
         static bool prepareLandingDrawFailed;
+        static bool communicableDiseasesDrawFailed;
+        static bool nicePlantsDrawFailed;
+        static bool nonUnoPinataDrawFailed;
+        static bool researchTreeDrawFailed;
+        static bool rwLayoutDrawFailed;
+        static bool snapOutDrawFailed;
+        static bool ziToolsDrawFailed;
 
         static Type workTabSettingsType;
         static FieldInfo workTabMaxPriority;
@@ -344,6 +398,92 @@ namespace HSK.KebabTweaks
         static FieldInfo prepareLandingDisableWorld;
         static FieldInfo prepareLandingDisablePercent;
 
+        static FieldInfo communicableSettings;
+        static FieldInfo communicableImmune;
+        static FieldInfo communicableRate;
+
+        static FieldInfo nicePlantsCount;
+        static FieldInfo nicePlantsSplit;
+        static FieldInfo nicePlantsIcons;
+        static FieldInfo nicePlantsAllInfo;
+        static FieldInfo nicePlantsResize;
+        static FieldInfo nicePlantsWindowSize;
+        static FieldInfo nicePlantsEnableMod;
+        static MethodInfo nicePlantsInDev;
+
+        static FieldInfo pinataCorpseEquipment;
+        static FieldInfo pinataCremateNonburnable;
+        static FieldInfo pinataApparel;
+        static FieldInfo pinataUntainted;
+        static FieldInfo pinataEquipment;
+        static FieldInfo pinataSmeltable;
+        static FieldInfo pinataInventory;
+        static FieldInfo pinataButcher;
+        static FieldInfo pinataCremateNonburnableButcher;
+        static FieldInfo pinataApparelButcher;
+        static FieldInfo pinataUntaintedButcher;
+        static FieldInfo pinataEquipmentButcher;
+        static FieldInfo pinataSmeltableButcher;
+        static FieldInfo pinataInventoryButcher;
+        static FieldInfo pinataPlayerDownedEquipment;
+        static FieldInfo pinataPlayerDownedInventory;
+        static FieldInfo pinataOtherDownedEquipment;
+        static FieldInfo pinataOtherDownedInventory;
+        static FieldInfo pinataPlayerKilledEquipment;
+        static FieldInfo pinataPlayerKilledInventory;
+        static FieldInfo pinataOtherKilledEquipment;
+        static FieldInfo pinataOtherKilledInventory;
+        static Vector2 pinataScroll;
+        static float pinataScrollHeight;
+
+        static PropertyInfo researchSettings;
+        static FieldInfo researchScrollbars;
+        static FieldInfo researchCheckmark;
+        static FieldInfo researchSparks;
+        static FieldInfo researchFlash;
+        static FieldInfo researchDim;
+        static FieldInfo researchCombine;
+        static FieldInfo researchClassic;
+        static FieldInfo researchDebug;
+        static FieldInfo researchMerge;
+        static FieldInfo researchAutoresolve;
+        static FieldInfo researchDisplacement;
+
+        static Type rwLayoutModType;
+        static PropertyInfo rwLayoutSettings;
+        static MethodInfo rwLayoutDebugChanged;
+        static FieldInfo rwLayoutDebug;
+        static FieldInfo rwLayoutPatchLog;
+        static FieldInfo rwLayoutPatchResize;
+        static FieldInfo rwLayoutPatchXml;
+        static FieldInfo rwLayoutDock;
+        static PropertyInfo rwLayoutVerbose;
+        static PropertyInfo rwLayoutPatchAssemblies;
+
+        static FieldInfo snapSettings;
+        static FieldInfo snapMessages;
+        static FieldInfo snapCatharsis;
+        static FieldInfo snapAggro;
+        static FieldInfo snapPrisoners;
+        static FieldInfo snapTraders;
+        static FieldInfo snapAdvanced;
+        static FieldInfo snapNegMult;
+        static FieldInfo snapOpnMult;
+        static FieldInfo snapCap;
+        static FieldInfo snapStun;
+        static FieldInfo snapCalm;
+        static FieldInfo snapCooldown;
+        static FieldInfo snapDebug;
+        static FieldInfo snapAlways;
+        static Vector2 snapScroll;
+        static float snapScrollHeight;
+
+        static PropertyInfo ziToolsSettings;
+        static FieldInfo ziToolsReplace;
+        static FieldInfo ziToolsArrows;
+        static FieldInfo ziToolsOffscreen;
+        static FieldInfo ziToolsMaxArrows;
+
         /// <summary>
         /// Prepares every target, then veils a row when that mod is absent, the version
         /// differs, or a draw member is missing. This runs before Apply, so an unprepared
@@ -372,6 +512,13 @@ namespace HSK.KebabTweaks
             modDiffReady = TryPrepareModDiff();
             mendingReady = TryPrepareMending();
             prepareLandingReady = TryPreparePrepareLanding();
+            communicableDiseasesReady = TryPrepareCommunicableDiseases();
+            nicePlantsReady = TryPrepareNicePlants();
+            nonUnoPinataReady = TryPrepareNonUnoPinata();
+            researchTreeReady = TryPrepareResearchTree();
+            rwLayoutReady = TryPrepareRWLayout();
+            snapOutReady = TryPrepareSnapOut();
+            ziToolsReady = TryPrepareZiTools();
             NoteTarget(
                 FeatureAvailability.KebabStyleWorkTab,
                 "Kebab Style Work Tab",
@@ -508,6 +655,62 @@ namespace HSK.KebabTweaks
                 "PrepareLanding.PrepareLanding",
                 "DoSettingsWindowContents",
                 prepareLandingReady);
+            NoteTarget(
+                FeatureAvailability.KebabStyleCommunicableDiseases,
+                "Kebab Style Communicable Diseases",
+                CommunicableDiseasesPackageId,
+                CommunicableDiseasesVersion,
+                "CommunicableDiseases.CommunicableDiseases",
+                "DoSettingsWindowContents",
+                communicableDiseasesReady);
+            NoteTarget(
+                FeatureAvailability.KebabStyleNicePlants,
+                "Kebab Style Nice Plants Menu",
+                NicePlantsPackageId,
+                NicePlantsVersion,
+                "NicePlantsMenu.NicePlantsMenuMod",
+                "DoSettingsWindowContents",
+                nicePlantsReady);
+            NoteTarget(
+                FeatureAvailability.KebabStyleNonUnoPinata,
+                "Kebab Style Non Uno Pinata",
+                NonUnoPinataPackageId,
+                NonUnoPinataVersion,
+                "NonUnoPinata.NonUnoPinata",
+                "DoSettingsWindowContents",
+                nonUnoPinataReady);
+            NoteTarget(
+                FeatureAvailability.KebabStyleResearchTree,
+                "Kebab Style Research Tree SK",
+                ResearchTreePackageId,
+                ResearchTreeVersion,
+                "ResearchTreeSK.ResearchTreeMod",
+                "DoSettingsWindowContents",
+                researchTreeReady);
+            NoteTarget(
+                FeatureAvailability.KebabStyleRWLayout,
+                "Kebab Style RWLayout",
+                RWLayoutPackageId,
+                RWLayoutVersion,
+                "RWLayoutMod.RWLayoutMod",
+                "DoSettingsWindowContents",
+                rwLayoutReady);
+            NoteTarget(
+                FeatureAvailability.KebabStyleSnapOut,
+                "Kebab Style Snap Out",
+                SnapOutPackageId,
+                SnapOutVersion,
+                "SnapOut.SOMod",
+                "DoSettingsWindowContents",
+                snapOutReady);
+            NoteTarget(
+                FeatureAvailability.KebabStyleZiTools,
+                "Kebab Style ZiTools",
+                ZiToolsPackageId,
+                ZiToolsVersion,
+                "ZiTools.ZiToolsMod",
+                "DoSettingsWindowContents",
+                ziToolsReady);
         }
 
         /// <summary>
@@ -536,6 +739,13 @@ namespace HSK.KebabTweaks
             modDiffReady = TryPrepareModDiff();
             mendingReady = TryPrepareMending();
             prepareLandingReady = TryPreparePrepareLanding();
+            communicableDiseasesReady = TryPrepareCommunicableDiseases();
+            nicePlantsReady = TryPrepareNicePlants();
+            nonUnoPinataReady = TryPrepareNonUnoPinata();
+            researchTreeReady = TryPrepareResearchTree();
+            rwLayoutReady = TryPrepareRWLayout();
+            snapOutReady = TryPrepareSnapOut();
+            ziToolsReady = TryPrepareZiTools();
             NoteIfMissing();
 
             PatchIfReady(harmony, workTabReady, workTabSettingsType, "DoWindowContents",
@@ -572,6 +782,48 @@ namespace HSK.KebabTweaks
                 nameof(Mending_DoSettingsWindowContents));
             PatchIfReady(harmony, prepareLandingReady, prepareLandingModType, "DoSettingsWindowContents",
                 nameof(PrepareLanding_DoSettingsWindowContents));
+            PatchIfReady(
+                harmony,
+                communicableDiseasesReady,
+                AccessTools.TypeByName("CommunicableDiseases.CommunicableDiseases"),
+                "DoSettingsWindowContents",
+                nameof(CommunicableDiseases_DoSettingsWindowContents));
+            PatchIfReady(
+                harmony,
+                nicePlantsReady,
+                AccessTools.TypeByName("NicePlantsMenu.NicePlantsMenuMod"),
+                "DoSettingsWindowContents",
+                nameof(NicePlants_DoSettingsWindowContents));
+            PatchIfReady(
+                harmony,
+                nonUnoPinataReady,
+                AccessTools.TypeByName("NonUnoPinata.NonUnoPinata"),
+                "DoSettingsWindowContents",
+                nameof(NonUnoPinata_DoSettingsWindowContents));
+            PatchIfReady(
+                harmony,
+                researchTreeReady,
+                AccessTools.TypeByName("ResearchTreeSK.ResearchTreeMod"),
+                "DoSettingsWindowContents",
+                nameof(ResearchTree_DoSettingsWindowContents));
+            PatchIfReady(
+                harmony,
+                rwLayoutReady,
+                AccessTools.TypeByName("RWLayout.alpha2.CMod"),
+                "DoSettingsWindowContents",
+                nameof(RWLayout_DoSettingsWindowContents));
+            PatchIfReady(
+                harmony,
+                snapOutReady,
+                AccessTools.TypeByName("SnapOut.SOMod"),
+                "DoSettingsWindowContents",
+                nameof(SnapOut_DoSettingsWindowContents));
+            PatchIfReady(
+                harmony,
+                ziToolsReady,
+                AccessTools.TypeByName("ZiTools.ZiToolsMod"),
+                "DoSettingsWindowContents",
+                nameof(ZiTools_DoSettingsWindowContents));
         }
 
         public static bool WorkTabAvailable()
@@ -671,6 +923,48 @@ namespace HSK.KebabTweaks
         {
             return prepareLandingReady &&
                 !FeatureAvailability.IsBlocked(FeatureAvailability.KebabStylePrepareLanding);
+        }
+
+        public static bool CommunicableDiseasesAvailable()
+        {
+            return communicableDiseasesReady &&
+                !FeatureAvailability.IsBlocked(FeatureAvailability.KebabStyleCommunicableDiseases);
+        }
+
+        public static bool NicePlantsAvailable()
+        {
+            return nicePlantsReady &&
+                !FeatureAvailability.IsBlocked(FeatureAvailability.KebabStyleNicePlants);
+        }
+
+        public static bool NonUnoPinataAvailable()
+        {
+            return nonUnoPinataReady &&
+                !FeatureAvailability.IsBlocked(FeatureAvailability.KebabStyleNonUnoPinata);
+        }
+
+        public static bool ResearchTreeAvailable()
+        {
+            return researchTreeReady &&
+                !FeatureAvailability.IsBlocked(FeatureAvailability.KebabStyleResearchTree);
+        }
+
+        public static bool RWLayoutAvailable()
+        {
+            return rwLayoutReady &&
+                !FeatureAvailability.IsBlocked(FeatureAvailability.KebabStyleRWLayout);
+        }
+
+        public static bool SnapOutAvailable()
+        {
+            return snapOutReady &&
+                !FeatureAvailability.IsBlocked(FeatureAvailability.KebabStyleSnapOut);
+        }
+
+        public static bool ZiToolsAvailable()
+        {
+            return ziToolsReady &&
+                !FeatureAvailability.IsBlocked(FeatureAvailability.KebabStyleZiTools);
         }
 
         /// <summary>
@@ -859,11 +1153,14 @@ namespace HSK.KebabTweaks
 
         /// <summary>
         /// Skips the HugsLib settings window only when it is showing Allow Tool. Other HugsLib
-        /// mods keep their own window. The info and menu buttons still appear only while the
-        /// row is hovered. A postfix cannot move those buttons after the original row is drawn.
+        /// mods keep their own window. HugsLib stores the pack id as AllowTool, the
+        /// ModIdentifier, not the package id. The info and menu buttons still appear only
+        /// while the row is hovered. A postfix cannot move those buttons after the original
+        /// row is drawn.
         ///
         /// Пропускает окно настроек HugsLib только когда оно показывает Allow Tool. Другие
-        /// моды HugsLib оставляют своё окно. Кнопки сведений и меню по-прежнему видны только
+        /// моды HugsLib оставляют своё окно. HugsLib хранит id пакета как AllowTool, это
+        /// ModIdentifier, а не package id. Кнопки сведений и меню по-прежнему видны только
         /// при наведении на пункт. Postfix не может сдвинуть эти кнопки после исходной строки.
         /// </summary>
         public static bool AllowTool_DoWindowContents(object __instance, Rect inRect)
@@ -941,11 +1238,15 @@ namespace HSK.KebabTweaks
         /// <summary>
         /// Skips the original Animal Controls settings draw so the nutrition slider sits on a
         /// kebab limits row. The defaults menu stays below those rows when the game component
-        /// is present.
+        /// is present. Game has two GetComponent methods, so Type.GetMethod by name throws
+        /// AmbiguousMatchException and the original window returns. The generic method on Game
+        /// is the one this menu calls.
         ///
         /// Пропускает исходную отрисовку настроек Animal Controls, чтобы ползунок питательности
         /// встал в строку kebab limits. Меню значений по умолчанию остаётся ниже этих строк,
-        /// когда компонент игры есть.
+        /// когда компонент игры есть. У Game два метода GetComponent, поэтому Type.GetMethod по
+        /// имени бросает AmbiguousMatchException и возвращается исходное окно. Это меню вызывает
+        /// обобщённый метод на Game.
         /// </summary>
         public static bool AnimalControls_DoSettingsWindowContents(Rect inRect)
         {
@@ -1122,6 +1423,160 @@ namespace HSK.KebabTweaks
             catch (Exception ex)
             {
                 FailDraw("Prepare Landing", ex, ref prepareLandingDrawFailed);
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Skips the original Communicable Diseases settings draw. That draw places the spread
+        /// slider on the bottom half of the window, leaving the gap under the immunity checkbox,
+        /// and writes the settings file on every frame. This draw puts the slider on the next
+        /// row and leaves saving to the settings window close.
+        ///
+        /// Пропускает исходную отрисовку настроек Communicable Diseases. Она ставит ползунок
+        /// распространения на нижнюю половину окна, оставляя отступ под галочкой иммунитета, и
+        /// пишет файл настроек каждый кадр. Эта отрисовка ставит ползунок на следующую строку, а
+        /// сохранение оставляет закрытию окна настроек.
+        /// </summary>
+        public static bool CommunicableDiseases_DoSettingsWindowContents(Rect inRect)
+        {
+            if (!KebabTweaksSettings.IsKebabStyleCommunicableDiseasesEnabled() ||
+                communicableDiseasesDrawFailed)
+            {
+                return true;
+            }
+
+            try
+            {
+                DrawCommunicableDiseases(inRect);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                FailDraw("Communicable Diseases", ex, ref communicableDiseasesDrawFailed);
+                return true;
+            }
+        }
+
+        public static bool NicePlants_DoSettingsWindowContents(Rect inRect)
+        {
+            if (!KebabTweaksSettings.IsKebabStyleNicePlantsEnabled() || nicePlantsDrawFailed)
+            {
+                return true;
+            }
+
+            try
+            {
+                DrawNicePlants(inRect);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                FailDraw("Nice Plants Menu", ex, ref nicePlantsDrawFailed);
+                return true;
+            }
+        }
+
+        public static bool NonUnoPinata_DoSettingsWindowContents(Rect inRect)
+        {
+            if (!KebabTweaksSettings.IsKebabStyleNonUnoPinataEnabled() || nonUnoPinataDrawFailed)
+            {
+                return true;
+            }
+
+            try
+            {
+                DrawNonUnoPinata(inRect);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                FailDraw("Non Uno Pinata", ex, ref nonUnoPinataDrawFailed);
+                return true;
+            }
+        }
+
+        public static bool ResearchTree_DoSettingsWindowContents(Rect inRect)
+        {
+            if (!KebabTweaksSettings.IsKebabStyleResearchTreeEnabled() || researchTreeDrawFailed)
+            {
+                return true;
+            }
+
+            try
+            {
+                DrawResearchTree(inRect);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                FailDraw("Research Tree SK", ex, ref researchTreeDrawFailed);
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Skips the shared CMod settings draw only for RWLayout. Mod Diff and any other CMod
+        /// keep their own prefix result.
+        ///
+        /// Пропускает общую отрисовку настроек CMod только для RWLayout. Mod Diff и любой другой
+        /// CMod оставляют свой результат prefix.
+        /// </summary>
+        public static bool RWLayout_DoSettingsWindowContents(object __instance, Rect inRect)
+        {
+            if (__instance == null || rwLayoutModType == null ||
+                !rwLayoutModType.IsInstanceOfType(__instance) ||
+                !KebabTweaksSettings.IsKebabStyleRWLayoutEnabled() || rwLayoutDrawFailed)
+            {
+                return true;
+            }
+
+            try
+            {
+                DrawRWLayout(__instance, inRect);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                FailDraw("RWLayout", ex, ref rwLayoutDrawFailed);
+                return true;
+            }
+        }
+
+        public static bool SnapOut_DoSettingsWindowContents(Rect inRect)
+        {
+            if (!KebabTweaksSettings.IsKebabStyleSnapOutEnabled() || snapOutDrawFailed)
+            {
+                return true;
+            }
+
+            try
+            {
+                DrawSnapOut(inRect);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                FailDraw("Snap Out!", ex, ref snapOutDrawFailed);
+                return true;
+            }
+        }
+
+        public static bool ZiTools_DoSettingsWindowContents(Rect inRect)
+        {
+            if (!KebabTweaksSettings.IsKebabStyleZiToolsEnabled() || ziToolsDrawFailed)
+            {
+                return true;
+            }
+
+            try
+            {
+                DrawZiTools(inRect);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                FailDraw("ZiTools", ex, ref ziToolsDrawFailed);
                 return true;
             }
         }
@@ -1897,6 +2352,240 @@ namespace HSK.KebabTweaks
                 prepareLandingDisablePercent != null;
         }
 
+        static bool TryPrepareCommunicableDiseases()
+        {
+            if (!TargetMatches(
+                    CommunicableDiseasesPackageId,
+                    CommunicableDiseasesVersion,
+                    "CommunicableDiseases.CommunicableDiseases"))
+            {
+                return false;
+            }
+
+            Type modType = AccessTools.TypeByName("CommunicableDiseases.CommunicableDiseases");
+            Type settingsType = AccessTools.TypeByName("CommunicableDiseases.CommunicableDiseasesSettings");
+            if (modType == null || settingsType == null ||
+                AccessTools.Method(modType, "DoSettingsWindowContents") == null)
+            {
+                return false;
+            }
+
+            communicableSettings = AccessTools.Field(modType, "settings");
+            communicableImmune = AccessTools.Field(settingsType, "immunePawnsDropGerms");
+            communicableRate = AccessTools.Field(settingsType, "germDropRateFactor");
+            return communicableSettings != null && communicableSettings.IsStatic &&
+                communicableImmune != null && communicableRate != null;
+        }
+
+        static bool TryPrepareNicePlants()
+        {
+            if (!TargetMatches(NicePlantsPackageId, NicePlantsVersion, "NicePlantsMenu.NicePlantsMenuMod"))
+            {
+                return false;
+            }
+
+            Type modType = AccessTools.TypeByName("NicePlantsMenu.NicePlantsMenuMod");
+            Type settingsType = AccessTools.TypeByName("NicePlantsMenu.Settings");
+            if (modType == null || settingsType == null ||
+                AccessTools.Method(modType, "DoSettingsWindowContents") == null)
+            {
+                return false;
+            }
+
+            nicePlantsCount = AccessTools.Field(settingsType, "CountInRow");
+            nicePlantsSplit = AccessTools.Field(settingsType, "SplitByCategories");
+            nicePlantsIcons = AccessTools.Field(settingsType, "ShowCategoryIcons");
+            nicePlantsAllInfo = AccessTools.Field(settingsType, "AlwaysShowAllInfo");
+            nicePlantsResize = AccessTools.Field(settingsType, "WindowIsResizeable");
+            nicePlantsWindowSize = AccessTools.Field(settingsType, "WindowSize");
+            nicePlantsEnableMod = AccessTools.Field(settingsType, "EnableMod");
+            Type utils = AccessTools.TypeByName("NicePlantsMenu.Utils");
+            nicePlantsInDev = utils == null ? null : AccessTools.PropertyGetter(utils, "InDevMode");
+            return nicePlantsCount != null && nicePlantsCount.IsStatic &&
+                nicePlantsSplit != null && nicePlantsIcons != null && nicePlantsAllInfo != null &&
+                nicePlantsResize != null && nicePlantsWindowSize != null && nicePlantsEnableMod != null;
+        }
+
+        static bool TryPrepareNonUnoPinata()
+        {
+            if (!TargetMatches(NonUnoPinataPackageId, NonUnoPinataVersion, "NonUnoPinata.NonUnoPinata"))
+            {
+                return false;
+            }
+
+            Type modType = AccessTools.TypeByName("NonUnoPinata.NonUnoPinata");
+            Type settingsType = AccessTools.TypeByName("NonUnoPinata.Settings");
+            if (modType == null || settingsType == null ||
+                AccessTools.Method(modType, "DoSettingsWindowContents") == null)
+            {
+                return false;
+            }
+
+            pinataCorpseEquipment = AccessTools.Field(settingsType, "corpse_display_equipment");
+            pinataCremateNonburnable = AccessTools.Field(settingsType, "allow_cremate_nonburnable");
+            pinataApparel = AccessTools.Field(settingsType, "strip_apparel");
+            pinataUntainted = AccessTools.Field(settingsType, "strip_untainted");
+            pinataEquipment = AccessTools.Field(settingsType, "strip_equipment");
+            pinataSmeltable = AccessTools.Field(settingsType, "strip_smeltable");
+            pinataInventory = AccessTools.Field(settingsType, "strip_inventory");
+            pinataButcher = AccessTools.Field(settingsType, "strip_despite_autoStripCorpses");
+            pinataCremateNonburnableButcher = AccessTools.Field(settingsType, "allow_cremate_nonburnable_b");
+            pinataApparelButcher = AccessTools.Field(settingsType, "strip_apparel_b");
+            pinataUntaintedButcher = AccessTools.Field(settingsType, "strip_untainted_b");
+            pinataEquipmentButcher = AccessTools.Field(settingsType, "strip_equipment_b");
+            pinataSmeltableButcher = AccessTools.Field(settingsType, "strip_smeltable_b");
+            pinataInventoryButcher = AccessTools.Field(settingsType, "strip_inventory_b");
+            pinataPlayerDownedEquipment = AccessTools.Field(settingsType, "player_downed_drop_equipment");
+            pinataPlayerDownedInventory = AccessTools.Field(settingsType, "player_downed_drop_inventory");
+            pinataOtherDownedEquipment = AccessTools.Field(settingsType, "nonplayer_downed_drop_equipment");
+            pinataOtherDownedInventory = AccessTools.Field(settingsType, "nonplayer_downed_drop_inventory");
+            pinataPlayerKilledEquipment = AccessTools.Field(settingsType, "player_killed_drop_equipment");
+            pinataPlayerKilledInventory = AccessTools.Field(settingsType, "player_killed_drop_inventory");
+            pinataOtherKilledEquipment = AccessTools.Field(settingsType, "nonplayer_killed_drop_equipment");
+            pinataOtherKilledInventory = AccessTools.Field(settingsType, "nonplayer_killed_drop_inventory");
+            return pinataCorpseEquipment != null && pinataCremateNonburnable != null &&
+                pinataApparel != null && pinataUntainted != null && pinataEquipment != null &&
+                pinataSmeltable != null && pinataInventory != null && pinataButcher != null &&
+                pinataCremateNonburnableButcher != null && pinataApparelButcher != null &&
+                pinataUntaintedButcher != null && pinataEquipmentButcher != null &&
+                pinataSmeltableButcher != null && pinataInventoryButcher != null &&
+                pinataPlayerDownedEquipment != null && pinataPlayerDownedInventory != null &&
+                pinataOtherDownedEquipment != null && pinataOtherDownedInventory != null &&
+                pinataPlayerKilledEquipment != null && pinataPlayerKilledInventory != null &&
+                pinataOtherKilledEquipment != null && pinataOtherKilledInventory != null;
+        }
+
+        static bool TryPrepareResearchTree()
+        {
+            if (!TargetMatches(ResearchTreePackageId, ResearchTreeVersion, "ResearchTreeSK.ResearchTreeMod"))
+            {
+                return false;
+            }
+
+            Type modType = AccessTools.TypeByName("ResearchTreeSK.ResearchTreeMod");
+            Type settingsType = AccessTools.TypeByName("ResearchTreeSK.Settings");
+            if (modType == null || settingsType == null ||
+                AccessTools.Method(modType, "DoSettingsWindowContents") == null)
+            {
+                return false;
+            }
+
+            researchSettings = AccessTools.Property(modType, "Settings");
+            researchScrollbars = AccessTools.Field(settingsType, "ShowScrollbars");
+            researchCheckmark = AccessTools.Field(settingsType, "ShowCompletedCheckmark");
+            researchSparks = AccessTools.Field(settingsType, "ShowSparks");
+            researchFlash = AccessTools.Field(settingsType, "FlashSparkNodes");
+            researchDim = AccessTools.Field(settingsType, "DimUnrelated");
+            researchCombine = AccessTools.Field(settingsType, "CombineViews");
+            researchClassic = AccessTools.Field(settingsType, "ClassicBackgrounds");
+            researchDebug = AccessTools.Field(settingsType, "DebugMode");
+            researchMerge = AccessTools.Field(settingsType, "MergeVanillaResearch");
+            researchAutoresolve = AccessTools.Field(settingsType, "Autoresolve");
+            researchDisplacement = AccessTools.Field(settingsType, "MaxVerticalDisplacement");
+            return researchSettings != null && researchSettings.GetGetMethod() != null &&
+                researchScrollbars != null && researchCheckmark != null && researchSparks != null &&
+                researchFlash != null && researchDim != null && researchCombine != null &&
+                researchClassic != null && researchDebug != null && researchMerge != null &&
+                researchAutoresolve != null && researchDisplacement != null;
+        }
+
+        static bool TryPrepareRWLayout()
+        {
+            if (!TargetMatches(RWLayoutPackageId, RWLayoutVersion, "RWLayoutMod.RWLayoutMod"))
+            {
+                return false;
+            }
+
+            rwLayoutModType = AccessTools.TypeByName("RWLayoutMod.RWLayoutMod");
+            Type settingsType = AccessTools.TypeByName("RWLayoutMod.Settings");
+            Type infoType = AccessTools.TypeByName("RWLayout.alpha2.RWLayoutInfo");
+            Type drawType = AccessTools.TypeByName("RWLayout.alpha2.CMod");
+            if (rwLayoutModType == null || settingsType == null || infoType == null || drawType == null ||
+                AccessTools.Method(drawType, "DoSettingsWindowContents") == null)
+            {
+                return false;
+            }
+
+            rwLayoutSettings = AccessTools.Property(rwLayoutModType, "settings");
+            rwLayoutDebugChanged = AccessTools.Method(rwLayoutModType, "DoLayoutDebugChanged");
+            rwLayoutDebug = AccessTools.Field(settingsType, "layoutDebug");
+            rwLayoutPatchLog = AccessTools.Field(settingsType, "patchLog");
+            rwLayoutPatchResize = AccessTools.Field(settingsType, "patchWindowResize");
+            rwLayoutPatchXml = AccessTools.Field(settingsType, "patchLoadPatches");
+            rwLayoutDock = AccessTools.Field(settingsType, "dockLogWindow");
+            rwLayoutVerbose = AccessTools.Property(infoType, "VerboseLogging");
+            rwLayoutPatchAssemblies = AccessTools.Property(infoType, "PatchAllActiveAssemblies");
+            return rwLayoutSettings != null && rwLayoutDebugChanged != null &&
+                rwLayoutDebug != null && rwLayoutPatchLog != null && rwLayoutPatchResize != null &&
+                rwLayoutPatchXml != null && rwLayoutDock != null &&
+                rwLayoutVerbose != null && rwLayoutVerbose.GetGetMethod(true) != null &&
+                rwLayoutVerbose.GetSetMethod(true) != null &&
+                rwLayoutPatchAssemblies != null && rwLayoutPatchAssemblies.GetGetMethod(true) != null &&
+                rwLayoutPatchAssemblies.GetSetMethod(true) != null;
+        }
+
+        static bool TryPrepareSnapOut()
+        {
+            if (!TargetMatches(SnapOutPackageId, SnapOutVersion, "SnapOut.SOMod"))
+            {
+                return false;
+            }
+
+            Type modType = AccessTools.TypeByName("SnapOut.SOMod");
+            Type settingsType = AccessTools.TypeByName("SnapOut.SOSettings");
+            if (modType == null || settingsType == null ||
+                AccessTools.Method(modType, "DoSettingsWindowContents") == null)
+            {
+                return false;
+            }
+
+            snapSettings = AccessTools.Field(modType, "Settings");
+            snapMessages = AccessTools.Field(settingsType, "MessagesEnabled");
+            snapCatharsis = AccessTools.Field(settingsType, "DisableCath");
+            snapAggro = AccessTools.Field(settingsType, "AggroCalmEnabled");
+            snapPrisoners = AccessTools.Field(settingsType, "NonFaction");
+            snapTraders = AccessTools.Field(settingsType, "TraderCalm");
+            snapAdvanced = AccessTools.Field(settingsType, "AdvancedMenu");
+            snapNegMult = AccessTools.Field(settingsType, "NegMult");
+            snapOpnMult = AccessTools.Field(settingsType, "OpnMult");
+            snapCap = AccessTools.Field(settingsType, "NegotiationCap");
+            snapStun = AccessTools.Field(settingsType, "StunWeight");
+            snapCalm = AccessTools.Field(settingsType, "CalmDuration");
+            snapCooldown = AccessTools.Field(settingsType, "Cooldown");
+            snapDebug = AccessTools.Field(settingsType, "Debug");
+            snapAlways = AccessTools.Field(settingsType, "AlwaysSucceed");
+            return snapSettings != null && snapSettings.IsStatic &&
+                snapMessages != null && snapCatharsis != null && snapAggro != null &&
+                snapPrisoners != null && snapTraders != null && snapAdvanced != null &&
+                snapNegMult != null && snapOpnMult != null && snapCap != null && snapStun != null &&
+                snapCalm != null && snapCooldown != null && snapDebug != null && snapAlways != null;
+        }
+
+        static bool TryPrepareZiTools()
+        {
+            if (!TargetMatches(ZiToolsPackageId, ZiToolsVersion, "ZiTools.ZiToolsMod"))
+            {
+                return false;
+            }
+
+            Type modType = AccessTools.TypeByName("ZiTools.ZiToolsMod");
+            Type settingsType = AccessTools.TypeByName("ZiTools.ZiToolsSettings");
+            if (modType == null || settingsType == null ||
+                AccessTools.Method(modType, "DoSettingsWindowContents") == null)
+            {
+                return false;
+            }
+
+            ziToolsSettings = AccessTools.Property(modType, "Settings");
+            ziToolsReplace = AccessTools.Field(settingsType, "replaceVanillaSearch");
+            ziToolsArrows = AccessTools.Field(settingsType, "showArrowsToSelectedObject");
+            ziToolsOffscreen = AccessTools.Field(settingsType, "arrowsOffscreenOnly");
+            ziToolsMaxArrows = AccessTools.Field(settingsType, "maxArrowsInScreen");
+            return ziToolsSettings != null && ziToolsSettings.GetGetMethod() != null &&
+                ziToolsReplace != null && ziToolsArrows != null &&
+                ziToolsOffscreen != null && ziToolsMaxArrows != null;
+        }
+
         static void DrawWorkTab(Rect rect)
         {
             Listing_Standard listing = new Listing_Standard();
@@ -2431,7 +3120,7 @@ namespace HSK.KebabTweaks
             }
 
             string id = allowToolPackId.GetValue(pack, null) as string;
-            return string.Equals(id, AllowToolPackageId, StringComparison.OrdinalIgnoreCase);
+            return string.Equals(id, AllowToolModId, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -2626,16 +3315,26 @@ namespace HSK.KebabTweaks
         {
             string title = allowToolHandleTitle.GetValue(handle, null) as string ?? string.Empty;
             Delegate custom = allowToolHandleCustom.GetValue(handle, null) as Delegate;
-            Rect left = row.LeftHalf();
+            Type valueType = allowToolHandleValueType.GetValue(handle, null) as Type;
+            float controlWidth = custom == null && valueType == typeof(bool) ? 24f : AllowToolWideControlWidth;
+            if (controlWidth > row.width * 0.5f)
+            {
+                controlWidth = row.width * 0.5f;
+            }
+
+            float controlLeft = row.xMax - controlWidth;
+            Rect label = new Rect(row.x, row.y, Mathf.Max(0f, controlLeft - row.x - 6f), row.height);
             Text.Anchor = TextAnchor.MiddleLeft;
-            Widgets.Label(left, title);
+            Widgets.Label(label, title);
             Text.Anchor = TextAnchor.UpperLeft;
 
             if (custom != null)
             {
-                Rect button = row.RightHalf();
-                button.y += (row.height - NumericFieldHeight) / 2f;
-                button.height = NumericFieldHeight;
+                Rect button = new Rect(
+                    controlLeft,
+                    row.y + (row.height - NumericFieldHeight) / 2f,
+                    controlWidth,
+                    NumericFieldHeight);
                 try
                 {
                     custom.DynamicInvoke(button);
@@ -2648,32 +3347,35 @@ namespace HSK.KebabTweaks
                 return button.x;
             }
 
-            Type valueType = allowToolHandleValueType.GetValue(handle, null) as Type;
             if (valueType == typeof(bool))
             {
                 bool value = bool.Parse((string)allowToolHandleString.GetValue(handle, null));
                 bool shown = value;
-                Widgets.Checkbox(row.xMax - 24f, row.y + (row.height - 24f) / 2f, ref shown);
+                Widgets.Checkbox(controlLeft, row.y + (row.height - 24f) / 2f, ref shown);
                 if (shown != value)
                 {
                     allowToolHandleString.SetValue(handle, shown.ToString(), null);
                 }
 
-                return row.xMax - 24f;
+                return controlLeft;
             }
 
             if (valueType == typeof(int))
             {
-                Rect spinner = row.RightHalf();
-                spinner.y += (row.height - NumericFieldHeight) / 2f;
-                spinner.height = NumericFieldHeight;
+                Rect spinner = new Rect(
+                    controlLeft,
+                    row.y + (row.height - NumericFieldHeight) / 2f,
+                    controlWidth,
+                    NumericFieldHeight);
                 DrawAllowToolSpinner(handle, spinner);
                 return spinner.x;
             }
 
-            Rect field = row.RightHalf();
-            field.y += (row.height - NumericFieldHeight) / 2f;
-            field.height = NumericFieldHeight;
+            Rect field = new Rect(
+                controlLeft,
+                row.y + (row.height - NumericFieldHeight) / 2f,
+                controlWidth,
+                NumericFieldHeight);
             DrawAllowToolText(handle, field);
             return field.x;
         }
@@ -2971,6 +3673,24 @@ namespace HSK.KebabTweaks
             listing.End();
         }
 
+        static MethodInfo AnimalControlsGetComponent()
+        {
+            MethodInfo[] methods = typeof(Game).GetMethods(BindingFlags.Instance | BindingFlags.Public);
+            for (int i = 0; i < methods.Length; i++)
+            {
+                MethodInfo candidate = methods[i];
+                if (candidate.Name == "GetComponent" &&
+                    candidate.DeclaringType == typeof(Game) &&
+                    candidate.IsGenericMethodDefinition &&
+                    candidate.GetParameters().Length == 0)
+                {
+                    return candidate;
+                }
+            }
+
+            return null;
+        }
+
         static void DrawAnimalControls(Rect inRect)
         {
             Listing_Standard listing = new Listing_Standard();
@@ -3014,11 +3734,11 @@ namespace HSK.KebabTweaks
 
             Game game = Current.Game;
             object component = null;
-            if (game != null && animalControlsRestrictionsType != null && animalControlsDefaultsMenu != null)
+            MethodInfo getComponent = AnimalControlsGetComponent();
+            if (game != null && getComponent != null && animalControlsRestrictionsType != null &&
+                animalControlsDefaultsMenu != null)
             {
-                MethodInfo getComponent = typeof(Game).GetMethod("GetComponent").MakeGenericMethod(
-                    animalControlsRestrictionsType);
-                component = getComponent.Invoke(game, null);
+                component = getComponent.MakeGenericMethod(animalControlsRestrictionsType).Invoke(game, null);
             }
 
             float defaultsY = listing.CurHeight;
@@ -3579,6 +4299,45 @@ namespace HSK.KebabTweaks
             listing.End();
         }
 
+        static void DrawCommunicableDiseases(Rect inRect)
+        {
+            object settings = communicableSettings.GetValue(null);
+            if (settings == null)
+            {
+                return;
+            }
+
+            Listing_Standard listing = new Listing_Standard();
+            listing.Begin(inRect);
+            float width = listing.ColumnWidth;
+
+            bool immune = (bool)communicableImmune.GetValue(settings);
+            DrawCheckRow(
+                listing,
+                width,
+                "CD.ImmunePawnsDropGerms".Translate() + ": ",
+                ref immune,
+                "CD.ImmunePawnsDropGermsDesc".Translate());
+            communicableImmune.SetValue(settings, immune);
+            DrawSeparator(listing, width);
+
+            float rate = (float)communicableRate.GetValue(settings);
+            DrawSliderRow(
+                listing,
+                width,
+                "CD_GermDropRate".Translate() + ": " + rate.ToString("0.##"),
+                ref rate,
+                0f,
+                10f,
+                0.1f,
+                "CD_GermDropRateDesc".Translate(),
+                "0x",
+                "10x");
+            communicableRate.SetValue(settings, rate);
+            DrawSeparator(listing, width);
+            listing.End();
+        }
+
         /// <summary>
         /// Reads ContentLabelStyleDef from its own database. DefDatabase of Def does not
         /// contain those defs, so a scan of that list draws no label-style rows.
@@ -3591,6 +4350,524 @@ namespace HSK.KebabTweaks
             foreach (Def def in GenDefDatabase.GetAllDefsInDatabaseForDef(asfLabelStyleDefType))
             {
                 yield return def;
+            }
+        }
+
+        static void DrawNicePlants(Rect inRect)
+        {
+            Listing_Standard listing = new Listing_Standard();
+            listing.Begin(inRect);
+            float width = listing.ColumnWidth;
+            bool dev = false;
+            if (nicePlantsInDev != null)
+            {
+                try
+                {
+                    dev = (bool)nicePlantsInDev.Invoke(null, null);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("[HSK kebab tweaks] Nice Plants Menu dev check failed: " + ex);
+                }
+            }
+
+            if (dev)
+            {
+                DrawStaticBool(listing, width, nicePlantsEnableMod, "DEV: Enable mod");
+                DrawSeparator(listing, width);
+            }
+
+            int count = (int)nicePlantsCount.GetValue(null);
+            float slider = count;
+            DrawSliderRow(
+                listing,
+                width,
+                "NPM_Settings_CountInRow".Translate() + ": " + count,
+                ref slider,
+                3f,
+                7f,
+                1f,
+                null);
+            nicePlantsCount.SetValue(null, Mathf.RoundToInt(slider));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, nicePlantsSplit, "NPM_Settings_SplitByCategories".Translate());
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, nicePlantsIcons, "NPM_Settings_ShowCategoryIcons".Translate());
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, nicePlantsAllInfo, "NPM_Settings_AlwaysShowAllInfo".Translate());
+            DrawSeparator(listing, width);
+            bool resize = (bool)nicePlantsResize.GetValue(null);
+            bool shown = resize;
+            DrawCheckRow(listing, width, "NPM_Settings_AllowResizeWindow".Translate(), ref shown, null);
+            nicePlantsResize.SetValue(null, shown);
+            DrawSeparator(listing, width);
+            if (resize && !shown)
+            {
+                nicePlantsWindowSize.SetValue(null, new Vector2(780f, 490f));
+                Messages.Message(
+                    "NPM_Settings_ReopenWindow".Translate(),
+                    MessageTypeDefOf.NeutralEvent);
+            }
+
+            listing.End();
+        }
+
+        static void DrawNonUnoPinata(Rect inRect)
+        {
+            Rect view = inRect;
+            bool scroll = pinataScrollHeight > inRect.height;
+            if (scroll)
+            {
+                view.width -= 16f;
+            }
+
+            Widgets.BeginScrollView(
+                inRect,
+                ref pinataScroll,
+                new Rect(0f, 0f, view.width, Mathf.Max(pinataScrollHeight, inRect.height)));
+            Listing_Standard listing = new Listing_Standard();
+            listing.Begin(new Rect(0f, 0f, view.width, 10000f));
+            float width = listing.ColumnWidth;
+            DrawStaticBool(listing, width, pinataCorpseEquipment, PinataItem("corpse_display_equipment"));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, pinataButcher, "butchered".Translate());
+            DrawSeparator(listing, width);
+            if ((bool)pinataButcher.GetValue(null))
+            {
+                DrawLabelRow(listing, width, PinataItem("strip_designated"), null);
+                DrawSeparator(listing, width);
+                DrawPinataStripBlock(
+                    listing,
+                    width,
+                    pinataCremateNonburnableButcher,
+                    pinataApparelButcher,
+                    pinataUntaintedButcher,
+                    pinataEquipmentButcher,
+                    pinataSmeltableButcher,
+                    pinataInventoryButcher);
+            }
+
+            DrawSectionHeader(listing, width, "cremated".Translate(), null, true);
+            DrawLabelRow(listing, width, PinataItem("strip_designated"), null);
+            DrawSeparator(listing, width);
+            DrawPinataStripBlock(
+                listing,
+                width,
+                pinataCremateNonburnable,
+                pinataApparel,
+                pinataUntainted,
+                pinataEquipment,
+                pinataSmeltable,
+                pinataInventory);
+            DrawSectionHeader(listing, width, "downed".Translate(), null, true);
+            DrawStaticBool(listing, width, pinataPlayerDownedEquipment, PinataItem("player_downed_drop_equipment"));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, pinataPlayerDownedInventory, PinataItem("player_downed_drop_inventory"));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, pinataOtherDownedEquipment, PinataItem("nonplayer_downed_drop_equipment"));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, pinataOtherDownedInventory, PinataItem("nonplayer_downed_drop_inventory"));
+            DrawSeparator(listing, width);
+            DrawSectionHeader(listing, width, "killed".Translate(), null, true);
+            DrawStaticBool(listing, width, pinataPlayerKilledEquipment, PinataItem("player_killed_drop_equipment"));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, pinataPlayerKilledInventory, PinataItem("player_killed_drop_inventory"));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, pinataOtherKilledEquipment, PinataItem("nonplayer_killed_drop_equipment"));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, pinataOtherKilledInventory, PinataItem("nonplayer_killed_drop_inventory"));
+            DrawSeparator(listing, width);
+            pinataScrollHeight = listing.CurHeight + 8f;
+            listing.End();
+            Widgets.EndScrollView();
+        }
+
+        static void DrawPinataStripBlock(
+            Listing_Standard listing,
+            float width,
+            FieldInfo cremate,
+            FieldInfo apparel,
+            FieldInfo untainted,
+            FieldInfo equipment,
+            FieldInfo smeltable,
+            FieldInfo inventory)
+        {
+            DrawStaticBool(listing, width, cremate, PinataItem("allow_cremate_nonburnable"));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, apparel, PinataItem("strip_apparel"));
+            if ((bool)apparel.GetValue(null))
+            {
+                DrawSeparator(listing, width);
+                DrawStaticBool(listing, width, untainted, PinataItem("strip_untainted"));
+            }
+
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, equipment, PinataItem("strip_equipment"));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, smeltable, PinataItem("strip_smeltable"));
+            DrawSeparator(listing, width);
+            DrawStaticBool(listing, width, inventory, PinataItem("strip_inventory"));
+            DrawSeparator(listing, width);
+        }
+
+        static string PinataItem(string key)
+        {
+            string text = key.Translate().ToString().Trim();
+            if (text.StartsWith("-"))
+            {
+                text = text.Substring(1).TrimStart();
+            }
+
+            if (text.Length == 0 || !char.IsLower(text[0]))
+            {
+                return text;
+            }
+
+            return char.ToUpperInvariant(text[0]) + text.Substring(1);
+        }
+
+        static void DrawResearchTree(Rect inRect)
+        {
+            object settings = researchSettings.GetValue(null, null);
+            if (settings == null)
+            {
+                return;
+            }
+
+            Listing_Standard listing = new Listing_Standard();
+            listing.Begin(inRect);
+            float width = listing.ColumnWidth;
+            DrawInstanceBool(listing, width, settings, researchScrollbars, "ResearchTreeSK.ShowScrollbars".Translate(), null, false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, researchCheckmark, "ResearchTreeSK.ShowCompletedCheckmark".Translate(), null, false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, researchSparks, "ResearchTreeSK.ShowSparks".Translate(), null, false);
+            DrawSeparator(listing, width);
+            bool sparks = (bool)researchSparks.GetValue(settings);
+            DrawInstanceBool(
+                listing,
+                width,
+                settings,
+                researchFlash,
+                "ResearchTreeSK.FlashSparkNodes".Translate(),
+                null,
+                !sparks);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, researchDim, "ResearchTreeSK.DimUnrelated".Translate(), null, false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(
+                listing,
+                width,
+                settings,
+                researchCombine,
+                "ResearchTreeSK.CombineViews".Translate(),
+                "ResearchTreeSK.CombineViewsTip".Translate(),
+                false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, researchClassic, "ResearchTreeSK.ClassicBackgrounds".Translate(), null, false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, researchDebug, "ResearchTreeSK.DebugMode".Translate(), null, false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(
+                listing,
+                width,
+                settings,
+                researchMerge,
+                "ResearchTreeSK.MergeVanillaResearch".Translate(),
+                "ResearchTreeSK.MergeVanillaResearchTooltip".Translate(),
+                false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(
+                listing,
+                width,
+                settings,
+                researchAutoresolve,
+                "ResearchTreeSK.Autoresolve".Translate(),
+                "ResearchTreeSK.AutoresolveTooltip".Translate(),
+                false);
+            DrawSeparator(listing, width);
+            if ((bool)researchAutoresolve.GetValue(settings))
+            {
+                int displacement = (int)researchDisplacement.GetValue(settings);
+                float slider = displacement;
+                DrawSliderRow(
+                    listing,
+                    width,
+                    "ResearchTreeSK.MaxVerticalDisplacement".Translate() + ": " + displacement,
+                    ref slider,
+                    0f,
+                    20f,
+                    1f,
+                    "ResearchTreeSK.AutoresolveTooltip".Translate());
+                researchDisplacement.SetValue(settings, Mathf.Clamp(Mathf.RoundToInt(slider), 0, 20));
+                DrawSeparator(listing, width);
+            }
+
+            listing.End();
+        }
+
+        static void DrawRWLayout(object mod, Rect inRect)
+        {
+            object settings = rwLayoutSettings.GetValue(mod, null);
+            if (settings == null)
+            {
+                return;
+            }
+
+            Listing_Standard listing = new Listing_Standard();
+            listing.Begin(inRect);
+            float width = listing.ColumnWidth;
+            bool layoutDebug = (bool)rwLayoutDebug.GetValue(settings);
+            bool shown = layoutDebug;
+            DrawCheckRow(listing, width, "Layout debug", ref shown, null);
+            if (shown != layoutDebug)
+            {
+                rwLayoutDebug.SetValue(settings, shown);
+                // The callback is (CCheckboxLabeled, bool) and only reads the bool.
+                rwLayoutDebugChanged.Invoke(mod, new object[] { null, shown });
+            }
+
+            DrawSeparator(listing, width);
+            bool verbose = (bool)rwLayoutVerbose.GetValue(null, null);
+            DrawCheckRow(listing, width, "Verbose logging", ref verbose, null);
+            rwLayoutVerbose.SetValue(null, verbose, null);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(
+                listing,
+                width,
+                settings,
+                rwLayoutPatchLog,
+                "Patch missing Log null check (requires restart)",
+                "Fixes Log.Message, Log.Warning, and Log.Error breaking LogWindow if called with null argument",
+                false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(
+                listing,
+                width,
+                settings,
+                rwLayoutPatchResize,
+                "Patch sticky window resizing bug (requires restart)",
+                "Fixes windows missing mouse up event during resizing if mouse was outside the window at the moment of event",
+                false);
+            DrawSeparator(listing, width);
+            bool assemblies = (bool)rwLayoutPatchAssemblies.GetValue(null, null);
+            DrawCheckRow(
+                listing,
+                width,
+                "Patch GenTypes.AllActiveAssemblies (requires restart)",
+                ref assemblies,
+                "Excludes duplicated entities reported by this method. Without this fix log will contain red messages \"already has short hash.\" about each RWLayout Def");
+            rwLayoutPatchAssemblies.SetValue(null, assemblies, null);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(
+                listing,
+                width,
+                settings,
+                rwLayoutPatchXml,
+                "Patch handling of malformed xml patches (requires restart)",
+                "Prevents crash with cunsiquent mod list reset if xml patch containing malformed xml in encountered. Mods will be loaded, invalid patch will be ignored instead",
+                false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(
+                listing,
+                width,
+                settings,
+                rwLayoutDock,
+                "Dock log window (requires restart)",
+                "Docks the log window as a full-height panel taking a quarter of screen width and hides its close button",
+                false);
+            DrawSeparator(listing, width);
+            listing.Gap(RowHeight);
+            DrawLabelRow(listing, width, "Examples was moved to separate mod", null);
+            listing.End();
+        }
+
+        static void DrawSnapOut(Rect inRect)
+        {
+            object settings = snapSettings.GetValue(null);
+            if (settings == null)
+            {
+                return;
+            }
+
+            Rect view = inRect;
+            bool scroll = snapScrollHeight > inRect.height;
+            if (scroll)
+            {
+                view.width -= 16f;
+            }
+
+            Widgets.BeginScrollView(
+                inRect,
+                ref snapScroll,
+                new Rect(0f, 0f, view.width, Mathf.Max(snapScrollHeight, inRect.height)));
+            Listing_Standard listing = new Listing_Standard();
+            listing.Begin(new Rect(0f, 0f, view.width, 10000f));
+            float width = listing.ColumnWidth;
+            DrawInstanceBool(listing, width, settings, snapMessages, "MessagesEnabledLabel".Translate(), null, false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, snapCatharsis, "NoCathEnabledLabel".Translate(), null, false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, snapAggro, "AggroCalmEnabledLabel".Translate(), null, false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, snapPrisoners, "NonFactionEnabledLabel".Translate(), null, false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, snapTraders, "TraderCalmEnabledLabel".Translate(), null, false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, snapAdvanced, "AdvancedMenu".Translate(), null, false);
+            DrawSeparator(listing, width);
+            if ((bool)snapAdvanced.GetValue(settings))
+            {
+                DrawSnapSlider(listing, width, settings, snapNegMult, "SMultLabel", 0f, 100f, 1f, true, false);
+                DrawSeparator(listing, width);
+                DrawSnapSlider(listing, width, settings, snapOpnMult, "OMultLabel", 0f, 100f, 1f, true, false);
+                DrawSeparator(listing, width);
+                DrawSnapSlider(listing, width, settings, snapCap, "CapLabel", 40f, 190f, 1f, false, false);
+                DrawSeparator(listing, width);
+                DrawSnapSlider(listing, width, settings, snapStun, "StunWeight", 0f, 1f, 0.01f, true, false);
+                DrawSeparator(listing, width);
+                DrawSnapSlider(listing, width, settings, snapCalm, "CalmDuration", 500f, 15000f, 1f, false, true);
+                DrawSeparator(listing, width);
+                DrawSnapSlider(listing, width, settings, snapCooldown, "SOCooldown", 2500f, 60000f, 1f, false, true);
+                DrawSeparator(listing, width);
+                DrawInstanceBool(listing, width, settings, snapDebug, "DebugChanceSetting".Translate(), null, false);
+                DrawSeparator(listing, width);
+                DrawInstanceBool(listing, width, settings, snapAlways, "AlwaysSucceedSetting".Translate(), null, false);
+                DrawSeparator(listing, width);
+                Rect button = listing.GetRect(Text.LineHeight);
+                button.width = width / 4f;
+                if (Widgets.ButtonText(button, "DefaultButton".Translate()))
+                {
+                    snapNegMult.SetValue(settings, 50f);
+                    snapOpnMult.SetValue(settings, 30f);
+                    snapCap.SetValue(settings, 165f);
+                    snapStun.SetValue(settings, 0.55f);
+                    snapCalm.SetValue(settings, 1250);
+                    snapDebug.SetValue(settings, false);
+                    snapCooldown.SetValue(settings, 15000);
+                }
+
+                DrawSeparator(listing, width);
+            }
+
+            snapScrollHeight = listing.CurHeight + 8f;
+            listing.End();
+            Widgets.EndScrollView();
+        }
+
+        static void DrawSnapSlider(
+            Listing_Standard listing,
+            float width,
+            object settings,
+            FieldInfo field,
+            string labelKey,
+            float min,
+            float max,
+            float roundTo,
+            bool percent,
+            bool hours)
+        {
+            float value = field.FieldType == typeof(int)
+                ? (int)field.GetValue(settings)
+                : (float)field.GetValue(settings);
+            string shown;
+            if (hours)
+            {
+                shown = (value / 2500f).ToString("0.0");
+                shown = labelKey.Translate() + ": " + shown + "h";
+            }
+            else if (percent)
+            {
+                float percentValue = field.FieldType == typeof(int) ? value : Mathf.Round(value * (max <= 1f ? 100f : 1f));
+                if (max > 1f)
+                {
+                    percentValue = Mathf.Round(value);
+                }
+
+                shown = labelKey.Translate() + ": " + percentValue.ToString("0") + "%";
+            }
+            else
+            {
+                shown = labelKey.Translate() + ": " + Mathf.Round(value).ToString("0");
+            }
+
+            DrawSliderRow(listing, width, shown, ref value, min, max, roundTo, null);
+            if (field.FieldType == typeof(int))
+            {
+                field.SetValue(settings, Mathf.RoundToInt(value));
+            }
+            else
+            {
+                field.SetValue(settings, value);
+            }
+        }
+
+        static void DrawZiTools(Rect inRect)
+        {
+            object settings = ziToolsSettings.GetValue(null, null);
+            if (settings == null)
+            {
+                return;
+            }
+
+            Listing_Standard listing = new Listing_Standard();
+            listing.Begin(inRect);
+            float width = listing.ColumnWidth;
+            DrawInstanceBool(
+                listing,
+                width,
+                settings,
+                ziToolsReplace,
+                "ZiT_ReplaceVanillaSearch".Translate(),
+                "ZiT_ReplaceVanillaSearchTip".Translate(),
+                false);
+            DrawSeparator(listing, width);
+            DrawInstanceBool(listing, width, settings, ziToolsArrows, "ZiT_ShowArrows".Translate(), null, false);
+            if ((bool)ziToolsArrows.GetValue(settings))
+            {
+                DrawSeparator(listing, width);
+                DrawInstanceBool(listing, width, settings, ziToolsOffscreen, "ZiT_ArrowsOffscreenOnly".Translate(), null, false);
+            }
+
+            DrawSeparator(listing, width);
+            int arrows = (int)ziToolsMaxArrows.GetValue(settings);
+            float slider = arrows;
+            DrawSliderRow(
+                listing,
+                width,
+                "ZiT_MaxArrows".Translate(arrows),
+                ref slider,
+                1f,
+                500f,
+                1f,
+                "ZiT_MaxArrowsTip".Translate());
+            ziToolsMaxArrows.SetValue(settings, Mathf.Clamp(Mathf.RoundToInt(slider), 1, 500));
+            DrawSeparator(listing, width);
+            listing.End();
+        }
+
+        static void DrawStaticBool(Listing_Standard listing, float width, FieldInfo field, string label)
+        {
+            bool value = (bool)field.GetValue(null);
+            DrawCheckRow(listing, width, label, ref value, null);
+            field.SetValue(null, value);
+        }
+
+        static void DrawInstanceBool(
+            Listing_Standard listing,
+            float width,
+            object target,
+            FieldInfo field,
+            string label,
+            string tooltip,
+            bool disabled)
+        {
+            bool value = (bool)field.GetValue(target);
+            bool shown = value;
+            DrawCheckRow(listing, width, label, ref shown, tooltip, disabled);
+            if (!disabled)
+            {
+                field.SetValue(target, shown);
             }
         }
 
@@ -3631,7 +4908,8 @@ namespace HSK.KebabTweaks
             float width,
             string label,
             ref bool value,
-            string tooltip)
+            string tooltip,
+            bool disabled = false)
         {
             Rect row = listing.GetRect(RowHeight);
             if (!tooltip.NullOrEmpty())
@@ -3639,7 +4917,7 @@ namespace HSK.KebabTweaks
                 TooltipHandler.TipRegion(row, tooltip);
             }
 
-            Widgets.CheckboxLabeled(row, label, ref value);
+            Widgets.CheckboxLabeled(row, label, ref value, disabled);
             listing.Gap(RowGap);
         }
 
