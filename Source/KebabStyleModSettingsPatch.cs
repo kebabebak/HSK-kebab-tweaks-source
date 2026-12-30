@@ -486,12 +486,12 @@ namespace HSK.KebabTweaks
 
         /// <summary>
         /// Prepares every target, then veils a row when that mod is absent, the version
-        /// differs, or a draw member is missing. This runs before Apply, so an unprepared
-        /// flag would veil a matching mod.
+        /// differs, or a draw member is missing. When no target matches, the header is veiled too.
+        /// This runs before Apply, so an unprepared flag would veil a matching mod.
         ///
         /// Готовит каждую цель, затем затемняет строку, если мода нет, версия другая или
-        /// пропал член отрисовки. Этот вызов идёт до Apply, поэтому неподготовленный флаг
-        /// затемнил бы совпавший мод.
+        /// пропал член отрисовки. Если не совпала ни одна цель, затемняется и заголовок.
+        /// Этот вызов идёт до Apply, поэтому неподготовленный флаг затемнил бы совпавший мод.
         /// </summary>
         public static void NoteIfMissing()
         {
@@ -519,6 +519,14 @@ namespace HSK.KebabTweaks
             rwLayoutReady = TryPrepareRWLayout();
             snapOutReady = TryPrepareSnapOut();
             ziToolsReady = TryPrepareZiTools();
+            if (!AnyDesignReady())
+            {
+                FeatureAvailability.SkipHandled(
+                    FeatureAvailability.KebabStyleModSettings,
+                    "Kebab Style Mod Settings",
+                    "no mod settings window matched.");
+            }
+
             NoteTarget(
                 FeatureAvailability.KebabStyleWorkTab,
                 "Kebab Style Work Tab",
@@ -1579,6 +1587,17 @@ namespace HSK.KebabTweaks
                 FailDraw("ZiTools", ex, ref ziToolsDrawFailed);
                 return true;
             }
+        }
+
+        static bool AnyDesignReady()
+        {
+            return workTabReady || locksReady || numbersReady || whatsMissingReady
+                || usefulMarksReady || adaptiveStorageReady || alienRaceReady || allowToolReady
+                || androidsReady || animalTabReady || animalControlsReady || animalsAreFunReady
+                || animalsLogicReady || energyTabReady || modDiffReady || mendingReady
+                || prepareLandingReady || communicableDiseasesReady || nicePlantsReady
+                || nonUnoPinataReady || researchTreeReady || rwLayoutReady || snapOutReady
+                || ziToolsReady;
         }
 
         static void NoteTarget(

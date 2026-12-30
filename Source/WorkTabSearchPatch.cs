@@ -58,7 +58,10 @@ namespace HSK.KebabTweaks
     /// hides its sub-works. When extra pages are above 0, a left triangle and a right triangle
     /// sit left of that arrow. The eye sits left of those triangles, or left of the arrow when
     /// there are no extra pages. It is drawn only while at least one column is hidden, and it
-    /// swaps visible work columns with hidden ones. Each save file keeps its own pages. A new
+    /// swaps visible work columns with hidden ones. Each save file keeps its own pages in
+    /// Mod_HSK kebab tweaks_WorkTabFeatures.xml in the Config folder. Writing or deleting a
+    /// save updates that file only. The checkboxes and the start-page count stay in the mod
+    /// settings file. A new
     /// scenario, including a dev quickstart, copies the start-page setting into that live count.
     /// Loading a save keeps the count stored in the file. The start-page setting stays while the
     /// main menu shows 0 live pages. Loading
@@ -115,7 +118,9 @@ namespace HSK.KebabTweaks
     /// страниц больше 0, левее этой стрелки стоят левый и правый треугольники. Глаз стоит левее
     /// треугольников, а если дополнительных страниц нет - левее стрелки. Он рисуется, только
     /// пока скрыт хотя бы один столбец, и меняет видимые столбцы работ со скрытыми. У каждого
-    /// файла сейва свои страницы. Новый старт сценария, включая быстрый старт разработчика,
+    /// файла сейва свои страницы, они лежат в Mod_HSK kebab tweaks_WorkTabFeatures.xml в папке
+    /// Config. Запись или удаление сейва меняет только этот файл. Чекбоксы и число стартовых
+    /// страниц остаются в файле настроек мода. Новый старт сценария, включая быстрый старт разработчика,
     /// копирует настройку стартовых страниц в это живое число. Загрузка сейва оставляет число
     /// из файла. Настройка стартовых страниц остаётся, пока главное меню показывает 0 живых
     /// страниц. Загрузка файла ставит его число страниц до того, как Work Tab

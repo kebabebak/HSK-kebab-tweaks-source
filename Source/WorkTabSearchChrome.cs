@@ -191,6 +191,28 @@ namespace HSK.KebabTweaks
         }
     }
 
+    /// <summary>
+    /// Per-save Work tab pages. A game save or a deleted save writes this object on its own,
+    /// so the rest of the mod settings stay in their file.
+    ///
+    /// Страницы вкладки Работа по каждому сейву. Запись или удаление сейва пишет только этот
+    /// объект, поэтому остальные настройки мода остаются в своём файле.
+    /// </summary>
+    public class WorkTabFeaturesSettings : ModSettings
+    {
+        public const string Handle = "WorkTabFeatures";
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_Collections.Look(ref KebabTweaksSettings.WorkTabSaves, "WorkTabSaves", LookMode.Deep);
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                WorkTabSearchFeatures.SanitizeWorkTabSaves();
+            }
+        }
+    }
+
     public static partial class WorkTabSearchFeatures
     {
         public static bool PageChromeInstalled;
@@ -206,6 +228,8 @@ namespace HSK.KebabTweaks
         static bool showingHiddenLive;
         static bool chromeRuntimeLogged;
         static bool saveHooksReady;
+        static string saveStoreFolder;
+        static WorkTabFeaturesSettings saveStore;
         static bool restoringFavourites;
         static WorkTabSaveRecord session;
         static string loadedSaveName;
@@ -2103,9 +2127,85 @@ namespace HSK.KebabTweaks
             return Current.ProgramState == ProgramState.Playing && Find.World != null;
         }
 
+        /// <summary>
+        /// Reads Mod_HSK kebab tweaks_WorkTabFeatures.xml. Pages still sitting in the main
+        /// settings file are copied here once and are not written back there.
+        ///
+        /// Читает Mod_HSK kebab tweaks_WorkTabFeatures.xml. Страницы, которые ещё лежат в
+        /// основном файле настроек, копируются сюда один раз и обратно туда не пишутся.
+        /// </summary>
+        public static void LoadSaveStore(ModContentPack content)
+        {
+            if (content == null || content.FolderName.NullOrEmpty())
+            {
+                return;
+            }
+
+            saveStoreFolder = content.FolderName;
+            saveStore = new WorkTabFeaturesSettings();
+            try
+            {
+                string path = Path.Combine(GenFilePaths.ConfigFolderPath, GenText.SanitizeFilename(
+                    "Mod_" + saveStoreFolder + "_" + WorkTabFeaturesSettings.Handle + ".xml"));
+                if (!File.Exists(path))
+                {
+                    if (KebabTweaksSettings.WorkTabSaves != null && KebabTweaksSettings.WorkTabSaves.Count > 0)
+                    {
+                        SaveSettings();
+                    }
+
+                    return;
+                }
+
+                saveStore = LoadedModManager.ReadModSettings<WorkTabFeaturesSettings>(
+                    saveStoreFolder, WorkTabFeaturesSettings.Handle);
+            }
+            catch (Exception e)
+            {
+                Log.Warning("[HSK kebab tweaks] Work Tab pages kept the list already loaded: " + e.GetType().Name);
+                if (saveStore == null)
+                {
+                    saveStore = new WorkTabFeaturesSettings();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Drops records that have no save name. An empty list stays an empty list.
+        ///
+        /// Убирает записи без имени сейва. Пустой список остаётся пустым.
+        /// </summary>
+        public static void SanitizeWorkTabSaves()
+        {
+            List<WorkTabSaveRecord> records = KebabTweaksSettings.WorkTabSaves;
+            if (records == null)
+            {
+                KebabTweaksSettings.WorkTabSaves = new List<WorkTabSaveRecord>();
+                return;
+            }
+
+            for (int i = records.Count - 1; i >= 0; i--)
+            {
+                if (records[i] == null || records[i].saveName.NullOrEmpty())
+                {
+                    records.RemoveAt(i);
+                }
+            }
+        }
+
         static void SaveSettings()
         {
-            LoadedModManager.GetMod<KebabTweaksMod>()?.WriteSettings();
+            if (saveStoreFolder.NullOrEmpty())
+            {
+                return;
+            }
+
+            if (saveStore == null)
+            {
+                saveStore = new WorkTabFeaturesSettings();
+            }
+
+            LoadedModManager.WriteModSettings(saveStoreFolder, WorkTabFeaturesSettings.Handle, saveStore);
         }
 
         static void LogChrome(Exception e)

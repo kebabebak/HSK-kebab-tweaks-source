@@ -40,6 +40,7 @@ namespace HSK.KebabTweaks
             : base(content)
         {
             settings = GetSettings<KebabTweaksSettings>();
+            WorkTabSearchFeatures.LoadSaveStore(content);
             harmony = new Harmony(HarmonyId);
             try
             {
@@ -477,6 +478,11 @@ namespace HSK.KebabTweaks
                     KebabTweaksSettings.IsDevCompleteBillEnabled(), null,
                     FeatureAvailability.DevCompleteBill,
                     () => DevCompleteBillFeatures.Apply(harmony));
+                CaravanCommonSenseFeatures.NoteIfMissing();
+                ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedCaravanCommonSense,
+                    KebabTweaksSettings.IsCaravanCommonSenseEnabled(), null,
+                    FeatureAvailability.CaravanCommonSense,
+                    () => CaravanCommonSenseFeatures.Apply(harmony));
                 PetsSleepWithColonistsFeatures.NoteIfMissing();
                 ApplyLiveUnlessSuperseded(ref KebabTweaksSettings.AppliedPetsSleepWithColonists,
                     KebabTweaksSettings.IsPetsSleepWithColonistsEnabled(), null,

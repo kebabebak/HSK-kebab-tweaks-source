@@ -46,12 +46,16 @@ namespace HSK.KebabTweaks
         private static MethodInfo renameDialogDoWindowContentsMethod;
         private static readonly HashSet<int> SelectAllApplied = new HashSet<int>();
 
+        public static bool DependentModMissing()
+        {
+            return AccessTools.TypeByName(DialogRenameBillTypeName) == null;
+        }
+
         public static void Apply(Harmony harmony)
         {
             try
             {
-                dialogRenameBillType = AccessTools.TypeByName(DialogRenameBillTypeName);
-                if (dialogRenameBillType == null)
+                if (DependentModMissing())
                 {
                     FeatureAvailability.SkipMissingMods(
                         FeatureAvailability.BillRename,
@@ -59,6 +63,8 @@ namespace HSK.KebabTweaks
                         "Better Workbench Management (ImprovedWorkbenches)");
                     return;
                 }
+
+                dialogRenameBillType = AccessTools.TypeByName(DialogRenameBillTypeName);
 
                 extendedBillDataType = AccessTools.TypeByName(ExtendedBillDataTypeName);
                 extendedBillDataStorageType = AccessTools.TypeByName(ExtendedBillDataStorageTypeName);

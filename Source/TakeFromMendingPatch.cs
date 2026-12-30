@@ -293,9 +293,14 @@ namespace HSK.KebabTweaks
     /// </summary>
     public static class TakeFromMendingFeatures
     {
+        public static bool DependentModMissing()
+        {
+            return !ExtraBillDataAccess.IsLoaded;
+        }
+
         public static void Apply(Harmony harmony)
         {
-            if (!ExtraBillDataAccess.IsLoaded)
+            if (DependentModMissing())
             {
                 FeatureAvailability.SkipMissingMods(
                     FeatureAvailability.TakeFromMending,

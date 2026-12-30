@@ -33,11 +33,16 @@ namespace HSK.KebabTweaks
     /// </summary>
     public static class FishTableTypeListFixFeatures
     {
+        public static bool DependentModMissing()
+        {
+            return !TypeListRepair.Resolve();
+        }
+
         public static void Apply(Harmony harmony)
         {
             try
             {
-                if (!TypeListRepair.Resolve())
+                if (DependentModMissing())
                 {
                     FeatureAvailability.SkipMissingMods(
                         FeatureAvailability.FishTable,

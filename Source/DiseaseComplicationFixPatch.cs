@@ -35,6 +35,11 @@ namespace HSK.KebabTweaks
     {
         const string CompTypeName = "Diseases.Hediffs.HediffComp_DiseaseAfterTicks";
 
+        public static bool DependentModMissing()
+        {
+            return AccessTools.TypeByName(CompTypeName) == null;
+        }
+
         /// <summary>
         /// Veils the row when Diseases+ is not loaded. Called even if the checkbox is off.
         ///
@@ -42,7 +47,7 @@ namespace HSK.KebabTweaks
         /// </summary>
         public static void NoteIfMissing()
         {
-            if (AccessTools.TypeByName(CompTypeName) != null)
+            if (!DependentModMissing())
             {
                 return;
             }

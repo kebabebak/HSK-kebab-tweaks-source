@@ -109,6 +109,20 @@ namespace HSK.KebabTweaks
         static MethodInfo rimatomicsHelScanMethod;
         static bool diseaseComplicationProbed;
         static bool diseaseComplicationLeftover;
+        static bool billRenamePrefillProbed;
+        static bool billRenamePrefillLeftover;
+        static bool armorRacksAssignProbed;
+        static bool armorRacksAssignLeftover;
+        static bool dubsAnalyzerBeginUpdateProbed;
+        static bool dubsAnalyzerBeginUpdateLeftover;
+        static bool takeFromMendingProbed;
+        static bool takeFromMendingLeftover;
+        static bool fishTableTypeListProbed;
+        static bool fishTableTypeListLeftover;
+        static bool ptgMedicalCareProbed;
+        static bool ptgMedicalCareLeftover;
+        static bool ratkinMercenaryAgeProbed;
+        static bool ratkinMercenaryAgeLeftover;
         static bool traitGainProbed;
         static bool traitGainLeftover;
         static bool soldPawnExitProbed;
@@ -158,6 +172,13 @@ namespace HSK.KebabTweaks
             ProbeArchitectInfoBoxIfNeeded();
             ProbeRimatomicsHelIfNeeded();
             ProbeDiseaseComplicationIfNeeded();
+            ProbeBillRenamePrefillIfNeeded();
+            ProbeArmorRacksAssignIfNeeded();
+            ProbeDubsAnalyzerBeginUpdateIfNeeded();
+            ProbeTakeFromMendingIfNeeded();
+            ProbeFishTableTypeListIfNeeded();
+            ProbePtgMedicalCareIfNeeded();
+            ProbeRatkinMercenaryAgeIfNeeded();
             ProbeTraitGainIfNeeded();
             ProbeSoldPawnExitGoodwillIfNeeded();
             ProbeFactionBombardmentOneSideIfNeeded();
@@ -302,6 +323,48 @@ namespace HSK.KebabTweaks
         {
             Ensure();
             return diseaseComplicationLeftover;
+        }
+
+        public static bool IsBillRenamePrefillLeftover()
+        {
+            Ensure();
+            return billRenamePrefillLeftover;
+        }
+
+        public static bool IsArmorRacksAssignFixLeftover()
+        {
+            Ensure();
+            return armorRacksAssignLeftover;
+        }
+
+        public static bool IsDubsAnalyzerBeginUpdateFixLeftover()
+        {
+            Ensure();
+            return dubsAnalyzerBeginUpdateLeftover;
+        }
+
+        public static bool IsTakeFromMendingLeftover()
+        {
+            Ensure();
+            return takeFromMendingLeftover;
+        }
+
+        public static bool IsFishTableTypeListFixLeftover()
+        {
+            Ensure();
+            return fishTableTypeListLeftover;
+        }
+
+        public static bool IsPtgMedicalCareLeftover()
+        {
+            Ensure();
+            return ptgMedicalCareLeftover;
+        }
+
+        public static bool IsRatkinMercenaryAgeFixLeftover()
+        {
+            Ensure();
+            return ratkinMercenaryAgeLeftover;
         }
 
         public static bool IsSoldPawnExitGoodwillFixLeftover()
@@ -509,6 +572,10 @@ namespace HSK.KebabTweaks
                 IsAnomalyEspFleeFixLeftover() || IsMainMenuBgFitFixLeftover() ||
                 IsToggleableReadoutsGuiFixLeftover() || IsArchitectInfoBoxFpsFixLeftover() ||
                 IsRimatomicsHelFpsFixLeftover() || IsDiseaseComplicationFixLeftover() ||
+                IsArmorRacksAssignFixLeftover() || IsDubsAnalyzerBeginUpdateFixLeftover() ||
+                IsTakeFromMendingLeftover() ||
+                IsFishTableTypeListFixLeftover() || IsPtgMedicalCareLeftover() ||
+                IsRatkinMercenaryAgeFixLeftover() ||
                 IsTraitGainFixLeftover() ||
                 IsSoldPawnExitGoodwillFixLeftover() ||
                 IsFactionBombardmentOneSideFixLeftover() ||
@@ -783,14 +850,15 @@ namespace HSK.KebabTweaks
         }
 
         /// <summary>
-        /// Closed when Diseases+ IsReady already passes get_Severity into FloatRange.Includes.
-        /// That is the 1.7 mod and a later 1.6 mod with the same comparison. Alive when Includes
-        /// still reads the per-tick argument. The mod being absent stays current so the row is
-        /// veiled, not Obsolete.
+        /// Closed when Diseases+ IsReady already passes get_Severity, and that compare runs only
+        /// while the mod type is loaded. Core SK is read only after DependentModMissing. A player
+        /// who enabled Diseases+ stays on the severity result. Absent mod without Core SK stays
+        /// current and veiled.
         ///
-        /// Closed, если IsReady в Diseases+ уже передаёт get_Severity в FloatRange.Includes.
-        /// Это мод 1.7 и поздний мод 1.6 с тем же сравнением. Alive, если Includes всё ещё читает
-        /// аргумент за тик. Без мода строка остаётся актуальной и затемняется, а не уходит в «Устаревшие».
+        /// Closed, если IsReady в Diseases+ уже передаёт get_Severity, и это сравнение только
+        /// пока тип мода загружен. Core SK читается только после DependentModMissing. Игрок,
+        /// включивший Diseases+, остаётся на результате тяжести. Без мода и без Core SK строка
+        /// остаётся актуальной и затемняется.
         /// </summary>
         static void ProbeDiseaseComplicationIfNeeded()
         {
@@ -800,9 +868,154 @@ namespace HSK.KebabTweaks
             }
 
             diseaseComplicationProbed = true;
+            if (DiseaseComplicationFixFeatures.DependentModMissing())
+            {
+                diseaseComplicationLeftover = CoreSkActive();
+                return;
+            }
+
             diseaseComplicationLeftover =
                 DiseaseComplicationFixFeatures.ReadOriginalCompare() ==
                 DiseaseSeverityCompare.CurrentSeverity;
+        }
+
+        /// <summary>
+        /// Core SK is read only after Bill Rename's own dependency check says Better Workbench
+        /// Management is absent. A loaded dialog stays current.
+        ///
+        /// Core SK читается только после своей проверки зависимости Bill Rename, если Better
+        /// Workbench Management нет. Загруженный диалог остаётся актуальным.
+        /// </summary>
+        static void ProbeBillRenamePrefillIfNeeded()
+        {
+            if (billRenamePrefillProbed)
+            {
+                return;
+            }
+
+            billRenamePrefillProbed = true;
+            billRenamePrefillLeftover = BillRenamePrefillFeatures.DependentModMissing() && CoreSkActive();
+        }
+
+        /// <summary>
+        /// Core SK is read only after Armor Racks' own dependency check says the assignable comp
+        /// is absent. A loaded comp stays current, including when later members are missing.
+        ///
+        /// Core SK читается только после своей проверки зависимости Armor Racks, если компонента
+        /// назначения нет. Загруженный компонент остаётся актуальным, даже если дальше не хватает членов.
+        /// </summary>
+        static void ProbeArmorRacksAssignIfNeeded()
+        {
+            if (armorRacksAssignProbed)
+            {
+                return;
+            }
+
+            armorRacksAssignProbed = true;
+            armorRacksAssignLeftover = ArmorRacksAssignFixFeatures.DependentModMissing() && CoreSkActive();
+        }
+
+        /// <summary>
+        /// Core SK is read only after Dubs Analyzer's own dependency check says ProfileController
+        /// is absent. A loaded controller stays current, including when later members are missing.
+        ///
+        /// Core SK читается только после своей проверки зависимости Dubs Analyzer, если
+        /// ProfileController нет. Загруженный контроллер остаётся актуальным, даже если дальше
+        /// не хватает членов.
+        /// </summary>
+        static void ProbeDubsAnalyzerBeginUpdateIfNeeded()
+        {
+            if (dubsAnalyzerBeginUpdateProbed)
+            {
+                return;
+            }
+
+            dubsAnalyzerBeginUpdateProbed = true;
+            dubsAnalyzerBeginUpdateLeftover =
+                DubsAnalyzerBeginUpdateFixFeatures.DependentModMissing() && CoreSkActive();
+        }
+
+        /// <summary>
+        /// Core SK is read only after Take From Mending's own dependency check says Take It To
+        /// Storage! is absent. Loaded extra-bill types stay current.
+        ///
+        /// Core SK читается только после своей проверки зависимости Take From Mending, если
+        /// Take It To Storage! нет. Загруженные типы extra-bill остаются актуальными.
+        /// </summary>
+        static void ProbeTakeFromMendingIfNeeded()
+        {
+            if (takeFromMendingProbed)
+            {
+                return;
+            }
+
+            takeFromMendingProbed = true;
+            takeFromMendingLeftover = TakeFromMendingFeatures.DependentModMissing() && CoreSkActive();
+        }
+
+        /// <summary>
+        /// Core SK is read only after Table Type List's own dependency check says Performance Fish
+        /// is absent. A resolved type-list stays current.
+        ///
+        /// Core SK читается только после своей проверки зависимости Table Type List, если
+        /// Performance Fish нет. Найденный type-list остаётся актуальным.
+        /// </summary>
+        static void ProbeFishTableTypeListIfNeeded()
+        {
+            if (fishTableTypeListProbed)
+            {
+                return;
+            }
+
+            fishTableTypeListProbed = true;
+            fishTableTypeListLeftover = FishTableTypeListFixFeatures.DependentModMissing() && CoreSkActive();
+        }
+
+        /// <summary>
+        /// Core SK is read only after Medical Care's own dependency check says Grouped Pawns Lists
+        /// is absent. A loaded medical column stays current, including when later members are missing.
+        ///
+        /// Core SK читается только после своей проверки зависимости Medical Care, если Grouped
+        /// Pawns Lists нет. Загруженная колонка остаётся актуальной, даже если дальше не хватает членов.
+        /// </summary>
+        static void ProbePtgMedicalCareIfNeeded()
+        {
+            if (ptgMedicalCareProbed)
+            {
+                return;
+            }
+
+            ptgMedicalCareProbed = true;
+            ptgMedicalCareLeftover = PtgMedicalCareFeatures.DependentModMissing() && CoreSkActive();
+        }
+
+        /// <summary>
+        /// Core SK is read only after Mercenary Age's own dependency check says RatkinMercenary
+        /// is absent. Waits until pawn kinds exist. A loaded kind stays current.
+        ///
+        /// Core SK читается только после своей проверки зависимости Mercenary Age, если
+        /// RatkinMercenary нет. Ждёт, пока виды пешек загружены. Загруженный вид остаётся актуальным.
+        /// </summary>
+        static void ProbeRatkinMercenaryAgeIfNeeded()
+        {
+            if (ratkinMercenaryAgeProbed)
+            {
+                return;
+            }
+
+            if (DefDatabase<PawnKindDef>.DefCount == 0)
+            {
+                return;
+            }
+
+            ratkinMercenaryAgeProbed = true;
+            ratkinMercenaryAgeLeftover =
+                RatkinMercenaryAgeFixFeatures.DependentModMissing() && CoreSkActive();
+        }
+
+        static bool CoreSkActive()
+        {
+            return ModsConfig.IsActive("skyarkhangel.HSK");
         }
 
         /// <summary>
@@ -2489,7 +2702,10 @@ namespace HSK.KebabTweaks
                 !tribalLeaderProbed ||
                 !ufFillProbed || !defsProbed || !anomalyEspProbed || !mainMenuBgFitProbed ||
                 !readoutGuiProbed || !hugsLibLogPathProbed || !architectInfoBoxProbed || !rimatomicsHelProbed ||
-                !diseaseComplicationProbed || !traitGainProbed ||
+                !diseaseComplicationProbed || !billRenamePrefillProbed ||
+                !armorRacksAssignProbed || !dubsAnalyzerBeginUpdateProbed ||
+                !takeFromMendingProbed || !fishTableTypeListProbed || !ptgMedicalCareProbed ||
+                !ratkinMercenaryAgeProbed || !traitGainProbed ||
                 !soldPawnExitProbed || !growerCutTreesProbed || !overlayMaskFlammabilityProbed ||
                 !turretUndraftProbed ||
                 !wikiRimRecipeCountProbed || !terrainUnderBuildingsProbed || !handlerFoodDropProbed ||
@@ -2523,6 +2739,13 @@ namespace HSK.KebabTweaks
                 " RimatomicsHelWalks=" + rimatomicsHelWalksAllThings +
                 " RimatomicsHelUnrecognized=" + rimatomicsHelScanUnrecognized +
                 " DiseaseComplication=" + diseaseComplicationLeftover +
+                " BillRename=" + billRenamePrefillLeftover +
+                " ArmorRacks=" + armorRacksAssignLeftover +
+                " DubsAnalyzer=" + dubsAnalyzerBeginUpdateLeftover +
+                " TakeFromMending=" + takeFromMendingLeftover +
+                " FishTable=" + fishTableTypeListLeftover +
+                " PtgMedical=" + ptgMedicalCareLeftover +
+                " RatkinMercenary=" + ratkinMercenaryAgeLeftover +
                 " TraitGain=" + traitGainLeftover +
                 " SoldPawnExit=" + soldPawnExitLeftover +
                 " ArchitectSearch=" + architectSearchResearchLeftover +

@@ -37,6 +37,11 @@ namespace HSK.KebabTweaks
         ///
         /// Подключает починку запроса в GeneratePawn.
         /// </summary>
+        public static bool DependentModMissing()
+        {
+            return DefDatabase<PawnKindDef>.GetNamedSilentFail("RatkinMercenary") == null;
+        }
+
         public static void Apply(Harmony harmony)
         {
             try
@@ -53,7 +58,7 @@ namespace HSK.KebabTweaks
                     return;
                 }
 
-                if (DefDatabase<PawnKindDef>.GetNamedSilentFail("RatkinMercenary") == null)
+                if (DependentModMissing())
                 {
                     FeatureAvailability.SkipMissingMods(
                         FeatureAvailability.Ratkin,

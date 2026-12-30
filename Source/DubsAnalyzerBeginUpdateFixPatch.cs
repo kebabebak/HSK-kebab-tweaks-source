@@ -26,12 +26,16 @@ namespace HSK.KebabTweaks
         private static FieldInfo midUpdateField;
         private static MethodInfo endUpdateMethod;
 
+        public static bool DependentModMissing()
+        {
+            return AccessTools.TypeByName("Analyzer.Profiling.ProfileController") == null;
+        }
+
         public static void Apply(Harmony harmony)
         {
             try
             {
-                profileControllerType = AccessTools.TypeByName("Analyzer.Profiling.ProfileController");
-                if (profileControllerType == null)
+                if (DependentModMissing())
                 {
                     FeatureAvailability.SkipMissingMods(
                         FeatureAvailability.DubsAnalyzer,
@@ -39,6 +43,8 @@ namespace HSK.KebabTweaks
                         "Dubs Performance Analyzer (Dubwise.DubsPerformanceAnalyzer.steam)");
                     return;
                 }
+
+                profileControllerType = AccessTools.TypeByName("Analyzer.Profiling.ProfileController");
 
                 MethodBase beginUpdate = AccessTools.Method(profileControllerType, "BeginUpdate");
                 endUpdateMethod = AccessTools.Method(profileControllerType, "EndUpdate");

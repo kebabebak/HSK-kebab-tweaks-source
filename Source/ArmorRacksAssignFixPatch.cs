@@ -44,12 +44,16 @@ namespace HSK.KebabTweaks
     /// </summary>
     public static class ArmorRacksAssignFixFeatures
     {
+        public static bool DependentModMissing()
+        {
+            return AccessTools.TypeByName("ArmorRacks.ThingComps.CompAssignableToPawn_ArmorRacks") == null;
+        }
+
         public static void Apply(Harmony harmony)
         {
             try
             {
-                Type assignCompType = AccessTools.TypeByName("ArmorRacks.ThingComps.CompAssignableToPawn_ArmorRacks");
-                if (assignCompType == null)
+                if (DependentModMissing())
                 {
                     FeatureAvailability.SkipMissingMods(
                         FeatureAvailability.ArmorRacks,
@@ -57,6 +61,8 @@ namespace HSK.KebabTweaks
                         "Armor Racks (khamenman.armorracks)");
                     return;
                 }
+
+                Type assignCompType = AccessTools.TypeByName("ArmorRacks.ThingComps.CompAssignableToPawn_ArmorRacks");
 
                 MethodBase assignedAnything = AccessTools.Method(assignCompType, "AssignedAnything", new[] { typeof(Pawn) });
                 MethodBase tryAssignPawn = AccessTools.Method(assignCompType, "TryAssignPawn", new[] { typeof(Pawn) });

@@ -507,7 +507,8 @@ namespace HSK.KebabTweaks
                 KebabTweaksSettings.DefaultStartingCorpseMarkMode, "nohaul", "forbid", "both");
 
             Bool(list, "apparel", () => KebabTweaksSettings.EnableApparelPolicyLoadFix, true);
-            Bool(list, "bill-rename", () => KebabTweaksSettings.EnableBillRenamePrefill, true);
+            Bool(list, "bill-rename", () => KebabTweaksSettings.EnableBillRenamePrefill,
+                () => !FixSymptomProbe.IsBillRenamePrefillLeftover());
             Bool(list, "numbers", () => KebabTweaksSettings.EnableNumbersLoadDefaultFallback, true);
             Bool(list, "android", () => KebabTweaksSettings.EnableAndroidEnlightenFix, true);
             Bool(list, "arch-search", () => KebabTweaksSettings.EnableArchitectSearchResearchPatch,
@@ -517,6 +518,9 @@ namespace HSK.KebabTweaks
                 () => !FixSymptomProbe.IsOverlayMaskFlammabilityPatchLeftover());
             Bool(list, "dev-complete-bill", () => KebabTweaksSettings.EnableDevCompleteBill, true);
             Bool(list, "pets-sleep", () => KebabTweaksSettings.EnablePetsSleepWithColonists, true);
+            Bool(list, "caravan-sense", () => KebabTweaksSettings.EnableCaravanCommonSense, true);
+            Bool(list, "caravan-sense:drop", () => KebabTweaksSettings.EnableCaravanCommonSenseDrop, true);
+            Bool(list, "caravan-sense:unload", () => KebabTweaksSettings.EnableCaravanCommonSenseUnload, true);
             Bool(list, "work-search", () => KebabTweaksSettings.EnableWorkTabSearch, true);
             Bool(list, "work-search:clear", () => KebabTweaksSettings.EnableWorkTabSearchClearHotkey, true);
             Bool(list, "work-search:scroll", () => KebabTweaksSettings.EnableWorkTabSearchScrollHotkey, true);
@@ -563,7 +567,8 @@ namespace HSK.KebabTweaks
                 KebabTweaksSettings.DefaultCombatExtendedLeaveGunTicks);
             Bool(list, "comp-ce:hold-fire", () => KebabTweaksSettings.CombatExtendedLeaveGunIgnoreHoldFire, false);
 
-            Bool(list, "mending", () => KebabTweaksSettings.EnableTakeFromMending, true);
+            Bool(list, "mending", () => KebabTweaksSettings.EnableTakeFromMending,
+                () => !FixSymptomProbe.IsTakeFromMendingLeftover());
 
             Bool(list, "cat-crazy", () => KebabTweaksSettings.EnableCatCrazyTime,
                 () => !FixSymptomProbe.IsCatCrazyTimeLeftover());
@@ -571,20 +576,25 @@ namespace HSK.KebabTweaks
             Bool(list, "trade-lord", () => KebabTweaksSettings.EnableTradeCaravanLordFix, true);
             Bool(list, "compressible", () => KebabTweaksSettings.EnableCompressibleOverlapFix, true);
             Bool(list, "trader-stay", () => KebabTweaksSettings.EnableTraderCaravanStayFix, true);
-            Bool(list, "ratkin", () => KebabTweaksSettings.EnableRatkinMercenaryAgeFix, true);
-            Bool(list, "armor-racks", () => KebabTweaksSettings.EnableArmorRacksAssignFix, true);
+            Bool(list, "ratkin", () => KebabTweaksSettings.EnableRatkinMercenaryAgeFix,
+                () => !FixSymptomProbe.IsRatkinMercenaryAgeFixLeftover());
+            Bool(list, "armor-racks", () => KebabTweaksSettings.EnableArmorRacksAssignFix,
+                () => !FixSymptomProbe.IsArmorRacksAssignFixLeftover());
             Bool(list, "save-settings", () => KebabTweaksSettings.EnableSaveSettingsLoadFix, true);
             Bool(list, "ce-cover", () => KebabTweaksSettings.EnableCeRunForCoverDestFix, true);
             Bool(list, "ce-projectile", () => KebabTweaksSettings.EnableCeProjectileNullSoundFix, true);
             Bool(list, "ce-loadout", () => KebabTweaksSettings.EnableCeExtendedLoadoutMedicineLabelFix, true);
-            Bool(list, "fish-table", () => KebabTweaksSettings.EnableFishTableTypeListFix, true);
+            Bool(list, "fish-table", () => KebabTweaksSettings.EnableFishTableTypeListFix,
+                () => !FixSymptomProbe.IsFishTableTypeListFixLeftover());
             Bool(list, "rituals", () => KebabTweaksSettings.EnableGetActiveRitualsFix, true);
             Bool(list, "idle-wander", () => KebabTweaksSettings.EnableIdleErrorWanderFix, true);
             Bool(list, "hospitality", () => KebabTweaksSettings.EnableHospitalityGuestApparelOptimizeFix, true);
             Bool(list, "allow-tool", () => KebabTweaksSettings.EnableAllowToolHaulUrgentlyNreFix, true);
-            Bool(list, "dubs", () => KebabTweaksSettings.EnableDubsAnalyzerBeginUpdateFix, true);
+            Bool(list, "dubs", () => KebabTweaksSettings.EnableDubsAnalyzerBeginUpdateFix,
+                () => !FixSymptomProbe.IsDubsAnalyzerBeginUpdateFixLeftover());
             Bool(list, "debug-log", () => KebabTweaksSettings.EnableDebugLogSplitterDragFix, true);
-            Bool(list, "ptg", () => KebabTweaksSettings.EnablePtgMedicalCare, true);
+            Bool(list, "ptg", () => KebabTweaksSettings.EnablePtgMedicalCare,
+                () => !FixSymptomProbe.IsPtgMedicalCareLeftover());
             Bool(list, "seeds", () => KebabTweaksSettings.EnableSeedsPleaseSowFix,
                 () => !FixSymptomProbe.IsSeedsPleaseSowFixLeftover());
             Bool(list, "chief", () => KebabTweaksSettings.EnableNeanderthalChiefLeaderFix,

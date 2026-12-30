@@ -93,6 +93,7 @@ namespace HSK.KebabTweaks
         public const string SoldPawn = "SoldPawnExitGoodwillFixFeatures";
         public const string Paranoid = "ParanoidPerfectionistFeatures";
         public const string UfFillCap = "UfFillCapPickup";
+        public const string KebabStyleModSettings = "KebabStyleModSettingsFeatures";
         public const string KebabStyleWorkTab = "KebabStyleWorkTab";
         public const string KebabStyleLocks = "KebabStyleLocks";
         public const string KebabStyleNumbers = "KebabStyleNumbers";
@@ -117,6 +118,9 @@ namespace HSK.KebabTweaks
         public const string KebabStyleRWLayout = "KebabStyleRWLayout";
         public const string KebabStyleSnapOut = "KebabStyleSnapOut";
         public const string KebabStyleZiTools = "KebabStyleZiTools";
+        public const string CaravanCommonSense = "CaravanCommonSenseFeatures";
+        public const string CaravanCommonSenseDrop = "CaravanCommonSenseDrop";
+        public const string CaravanCommonSenseUnload = "CaravanCommonSenseUnload";
         public const string RenameEverythingSettingsSave = "RenameEverythingSettingsSaveFixFeatures";
         public const string CommunicableDiseasesSettingsSave = "CommunicableDiseasesSettingsSaveFeatures";
 

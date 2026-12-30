@@ -36,12 +36,16 @@ namespace HSK.KebabTweaks
     /// </summary>
     public static class PtgMedicalCareFeatures
     {
+        public static bool DependentModMissing()
+        {
+            return AccessTools.TypeByName("PawnTableGrouped.GroupColumnWorker_MedicalCare") == null;
+        }
+
         public static void Apply(Harmony harmony)
         {
             try
             {
-                Type workerType = AccessTools.TypeByName("PawnTableGrouped.GroupColumnWorker_MedicalCare");
-                if (workerType == null)
+                if (DependentModMissing())
                 {
                     FeatureAvailability.SkipMissingMods(
                         FeatureAvailability.PtgMedical,
@@ -49,6 +53,8 @@ namespace HSK.KebabTweaks
                         "Grouped Pawns Lists (name.krypt.rimworld.pawntablegrouped)");
                     return;
                 }
+
+                Type workerType = AccessTools.TypeByName("PawnTableGrouped.GroupColumnWorker_MedicalCare");
 
                 if (!CareTextureSync.TryBind(workerType))
                 {
